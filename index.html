@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Big Road Adventure</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="setup">
+ <h1>🚐 The Big Road Adventure</h1>
+ <div class="bar"><div id="count" class="seg" aria-label="How many players"></div><div id="length" class="seg" aria-label="Game length"></div><div id="pace" class="seg" aria-label="How fast turns go"></div></div>
+ <div id="players"></div>
+ <div class="bar"><button id="mixall">🎲 Mix all <kbd>X</kbd></button>
+  <label>Who goes first? <select id="first" style="font:inherit"></select></label>
+  <label><input type="checkbox" id="bump" checked> Bumps on</label>
+  <button id="music0"></button><button id="mute0"></button></div>
+ <button class="primary" id="start">Let's go! <kbd>Return</kbd></button>
+ <p id="err" role="alert"></p>
+</div>
+<div id="game">
+ <main><div id="boardwrap"><svg id="board" role="img" aria-label="Winding road map"></svg>
+  <div id="stage"><div class="inner"><div id="why"></div><h2 id="st"></h2><p id="sx"></p><div id="cards"></div><div class="opts" id="stageopts"></div><div id="hint"></div></div></div>
+  <div id="legend"></div></div></main>
+ <aside>
+  <div class="tools"><button id="readbtn">🗣️ Read <kbd>R</kbd></button><button id="mapbtn"></button><button id="musicbtn"></button><button id="mutebtn"></button><button id="pause">⏸️ <kbd>Esc</kbd></button></div>
+  <div id="banner"></div>
+  <div class="panel" id="action"><div id="spinhome"><svg id="spinner" viewBox="0 0 200 200" aria-hidden="true"></svg></div><div id="spinresult" aria-live="polite"></div><div id="why2"></div><h3 id="q"></h3><p id="qt"></p><div class="opts" id="opts"></div></div>
+  <div id="rankhead"></div>
+  <div id="stats"></div>
+  <div id="news" aria-live="polite"></div>
+ </aside>
+</div>
+<div id="overlay"><div class="panel" id="menu"></div></div>
+<div id="bigspin" aria-live="polite"><div id="bigname"></div><div id="bigdisc"></div><div id="bignum"></div></div>
+<div id="show" role="dialog" aria-label="Counting the money"><h2 id="showtitle"></h2><div id="showsub" aria-live="polite"></div><div id="showcols"></div><div id="showfoot"></div></div>
+<div id="fx" aria-hidden="true"></div>
+<script src="js/engine.js"></script>
+<script src="js/art.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

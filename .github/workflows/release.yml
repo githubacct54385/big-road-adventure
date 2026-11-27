@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: The tag must match the version in package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm install
+      - run: npm run test:rules
+        env:
+          GAMES: 6000
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - name: Make the ZIP
+        run: |
+          mkdir -p dist/big-road-adventure
+          cp -r index.html css js docs README.md CONTRIBUTING.md CHANGELOG.md CREDITS.md LICENSE dist/big-road-adventure/
+          cd dist && zip -r big-road-adventure.zip big-road-adventure
+      - name: Create the release
+        run: gh release create "$GITHUB_REF_NAME" dist/big-road-adventure.zip --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
