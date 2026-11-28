@@ -51,7 +51,7 @@ The game has no accounts, ads or tracking, and it sends nothing over the interne
 
 ## Work on the game
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and how to send a change.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and how to send a change. It also explains [the checks that run on GitHub](CONTRIBUTING.md#the-checks-on-github).
 
 ## License
 

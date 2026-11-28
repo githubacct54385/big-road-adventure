@@ -57,11 +57,44 @@ A failing rules test prints a `seed` number. The same seed plays the same game a
 - No ads, tracking, accounts or loading things from other websites. A test fails if the game asks the internet for anything.
 - Never put a real child's name, photo, voice or saved game in the repository, including in tests, screenshots and issues.
 
+## The checks on GitHub
+
+`.github/workflows/test.yml` runs on each pull request and each push to `main`. It has two jobs, because a screen that works in one browser engine can break in another.
+
+| | `test` | `webkit` |
+| --- | --- | --- |
+| Purpose | The main check | An extra check for Safari-related problems |
+| Rules tests | Yes | No |
+| Browser tests | Chromium, the base for Chrome and Edge | WebKit, the base for Safari |
+| If it fails | The whole run fails | The job fails, but does not fail the whole run |
+
+### What gets tested
+
+**Rules tests** run in Node.js without a browser. They check the game's data and play 3,600 simulated games (2 to 4 players, short and long). They check things such as money, tickets, trophies and the number of contests. Only `test` runs them, because they do not use a browser.
+
+**Browser tests** use [Playwright](https://playwright.dev) to open the game and control it. They check that:
+
+- sample games can be finished with the keyboard
+- Quick turns, Calm turns, and how pause and Read aloud affect the message timer work as expected
+- action cards, and the screens reached during those checks, fit in 1280 × 720 and 1280 × 780 windows
+
+They also fail on page errors in most of these tests, and if the game asks the internet for anything.
+
+### Why `webkit` does not block the run
+
+The job has `continue-on-error: true`, so it works as a warning. It can still show a red X, so **check both jobs**. To make a WebKit failure fail the whole run, remove that line.
+
+### What the checks do not tell you
+
+- WebKit on GitHub's Linux machine is not the same as Safari on a Mac. The Chromium used here is also not the same as an installed Chrome or Edge.
+- They cannot tell whether the game sounds good, looks right or is fun. Play it yourself too.
+- Passing does not publish the game. The **Publish web link** workflow is started by hand and does not wait for these checks.
+
 ## Publishing
 
 For the repository owner.
 
-**Checks on every change.** `.github/workflows/test.yml` runs the tests on each pull request and on `main`.
+**Checks on every change.** See [The checks on GitHub](#the-checks-on-github).
 
 **Web link.** In the repository, go to **Settings → Pages** and set **Source** to **GitHub Actions**. Then open **Actions → Publish web link → Run workflow**. Run it again whenever you want the link to get the latest `main`. Finally, replace `OWNER` in `README.md` with your GitHub user name.
 
