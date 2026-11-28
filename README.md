@@ -16,7 +16,7 @@ You do not need to install anything or make an account.
 
 ### Option 1: play in your browser
 
-Open `https://OWNER.github.io/big-road-adventure/`
+Open `https://githubacct54385.github.io/big-road-adventure/`
 
 (This link works after the owner of the repository turns it on. See [Publishing](CONTRIBUTING.md#publishing).)
 
