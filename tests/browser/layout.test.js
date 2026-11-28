@@ -23,6 +23,14 @@ for (const height of [720, 780])
     for (let game = 1; game <= 8 && seen.size < cards.length; game++) {
       await page.keyboard.press('4');
       await page.locator('#start').click();
+      // Some cards only come up with a pet, a kid or a home. Give every driver one of each,
+      // so that any card can be shown and the test does not depend on luck.
+      await page.evaluate(() => {
+        for (const p of window.__bra.game.state.players) {
+          p.riders.push({ name: 'Baby', emoji: '👶', perk: 'end', n: 12 }, { ...BRA.FRIENDS.find(f => f.name === 'Bo the dog') });
+          p.homes.push(BRA.HOMES[0]);
+        }
+      });
       await playToEnd(page, {
         seed: game * 977 + height,
         each: async ({ q }) => {
@@ -31,7 +39,7 @@ for (const height of [720, 780])
           // Put a card nobody has seen yet on top of the pile.
           const title = await page.evaluate(done => {
             const shown = window.__bra.question?.action?.title;
-            // Some cards only come up for players with a pet, a home and so on, so mix up the order.
+            // Mix up the order, so that each run pairs cards with different drivers.
             const left = BRA.CARDS.filter(c => !done.includes(c.title) && c.title !== shown);
             const next = left[Math.floor(Math.random() * left.length)];
             const deck = window.__bra.game.state.deck;

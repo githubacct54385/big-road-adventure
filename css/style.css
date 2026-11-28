@@ -200,3 +200,5 @@ aside>*{flex-shrink:0}
 .spinbox.up{outline:5px solid #23324a;transform:translateY(-4px)}
 .spinbox.out{opacity:.4}
 .spinbox.champ{background:#ffd23f;outline:5px solid #b97d00}
+/* the home screen with a loan is the tallest one. Leave spare room, since Safari draws text a bit taller */
+@media(max-height:760px){#stage:has(.borrow) h2{font-size:30px}#stage:has(.borrow) #sx{margin:2px 0 8px;font-size:19px;line-height:1.3}#stage:has(.borrow) #stageopts{margin-top:8px}}
