@@ -1,6 +1,19 @@
 # The Big Road Adventure
 
+[![test](https://img.shields.io/github/check-runs/githubacct54385/big-road-adventure/main?nameFilter=test&label=test)](https://github.com/githubacct54385/big-road-adventure/actions/workflows/test.yml?query=branch%3Amain)
+[![webkit](https://img.shields.io/github/check-runs/githubacct54385/big-road-adventure/main?nameFilter=webkit&label=webkit)](https://github.com/githubacct54385/big-road-adventure/actions/workflows/test.yml?query=branch%3Amain)
+
 A family board game that runs in a web browser. Two to four players take turns on one computer. Spin, drive down a winding road, get a job, make pals, buy homes, and see who has the most cash at the end. It was made for playing with young children: lots of pictures, short words where possible, and a button that reads the screen aloud.
+
+## Screenshots
+
+| Drive down the winding road | Make your own driver and car |
+| --- | --- |
+| ![Cars on a winding road with colorful spaces. A side panel shows the spinner and each player's cash.](docs/screenshots/road.png) | ![The setup screen with four players, each choosing a driver, hat and car.](docs/screenshots/setup.png) |
+| **Buy a home** | **Everybody spins in a contest** |
+| ![A choice between a castle and a log cabin, showing what each can sell for.](docs/screenshots/homes.png) | ![The result of a seed spit contest, with a spin for each player and the winner in gold.](docs/screenshots/contest.png) |
+
+Emoji pictures look a little different from one computer to another.
 
 ## What you need
 
@@ -16,9 +29,7 @@ You do not need to install anything or make an account.
 
 ### Option 1: play in your browser
 
-Open `https://githubacct54385.github.io/big-road-adventure/`
-
-(This link works after the owner of the repository turns it on. See [Publishing](CONTRIBUTING.md#publishing).)
+**[Play The Big Road Adventure](https://githubacct54385.github.io/big-road-adventure/)**
 
 ### Option 2: download it and play without the internet
 
