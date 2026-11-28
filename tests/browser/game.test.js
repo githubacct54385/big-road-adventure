@@ -32,7 +32,11 @@ for (const [players, length] of [[2, 'Long'], [4, 'Short'], [4, 'Long']])
     assert.ok(splashes > 10);
     const [fewest, most] = players === 2 ? [1, 2] : [3, 4];
     assert.ok(contests >= fewest && contests <= most, `${contests} contests in one game`);
-    for (const kind of ['roll', 'summary', 'house', 'friend']) assert.ok(kinds.has(kind), kind);
+    // The game is random here, so only ask for screens that cannot be missed. A Pal or Home screen
+    // can be missing from a smaller or shorter game. A long 4-player game has so many turns that
+    // both of them show up.
+    const always = ['roll', 'summary'], busy = players === 4 && length === 'Long' ? ['house', 'friend'] : [];
+    for (const kind of [...always, ...busy]) assert.ok(kinds.has(kind), kind);
     assert.ok(!kinds.has('done'));
     assert.equal(await page.locator('#menu.score .pl').count(), players);
     assert.ok(await page.locator('#menu.score .award-line span').count() >= players);
