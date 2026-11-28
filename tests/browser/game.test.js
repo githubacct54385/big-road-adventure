@@ -14,6 +14,8 @@ for (const [players, length] of [[2, 'Long'], [4, 'Short'], [4, 'Long']])
     await page.getByRole('button', { name: new RegExp(`${length} game`) }).click();
     await page.locator('#start').click();
     const kinds = new Set();
+    // Count the "oof" sounds. There is one when each contest ends.
+    await page.evaluate(() => { window.oofs = 0; const S = window.__bra.SFX, real = S.oof; S.oof = () => { window.oofs++; real(); }; });
     let splashes = 0, turn = '', contests = 0;
     await playToEnd(page, {
       seed: players * 11 + length.length,
@@ -32,6 +34,7 @@ for (const [players, length] of [[2, 'Long'], [4, 'Short'], [4, 'Long']])
     assert.ok(splashes > 10);
     const [fewest, most] = players === 2 ? [1, 2] : [3, 4];
     assert.ok(contests >= fewest && contests <= most, `${contests} contests in one game`);
+    assert.equal(await page.evaluate(() => window.oofs), contests, 'one oof for every contest');
     // The game is random here, so only ask for screens that cannot be missed. A Pal or Home screen
     // can be missing from a smaller or shorter game. A long 4-player game has so many turns that
     // both of them show up.

@@ -52,7 +52,16 @@ const SFX={
  lose:()=>{tone(330,.18,"sawtooth",.08);tone(220,.3,"sawtooth",.08,.16)},
  flip:()=>tone(200,.22,"sine",.12,0,900),
  bump:()=>{tone(150,.25,"square",.14,0,60);tone(300,.2,"sine",.1,.1,700)},
- cheer:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.2,"triangle",.17,i*.12))
+ cheer:(late=0)=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.2,"triangle",.17,late+i*.12)),
+ // "Oof!" A low, buzzy voice that drops in pitch, shaped like a mouth saying "oh", then a puff of air for the "f".
+ oof:()=>{
+  if(!muted&&actx)try{const t=actx.currentTime,o=actx.createOscillator(),f=actx.createBiquadFilter(),g=actx.createGain();
+   o.type="sawtooth";o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(95,t+.28);
+   f.type="bandpass";f.Q.value=2.5;f.frequency.setValueAtTime(700,t);f.frequency.exponentialRampToValueAtTime(400,t+.28);
+   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.6,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.3);
+   o.connect(f).connect(g).connect(actx.destination);o.start(t);o.stop(t+.32)}catch(e){}
+  burst(.22,.14,.12,"highpass",2500);
+ }
 };
 function wake(){try{actx??=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}}
 addEventListener("pointerdown",wake,true);addEventListener("keydown",wake,true);
@@ -646,7 +655,8 @@ async function advance(value){
  shownAt=performance.now();render();moneyShow();startAuto();
  if(["house","friend","action","job","note"].includes(question.kind))SFX.flip();
  const done=(question.items||[]).find(x=>x.emoji==="🏁");if(done){SFX.cheer();confetti(done.label.startsWith("1st")?160:70)}
- if(question.title.includes("🎉")||(question.contest&&question.contest.winner!=null)){SFX.cheer();confetti(60)}
+ if(question.contest&&question.contest.winner!=null){SFX.oof();SFX.cheer(.55);confetti(60)}
+ else if(question.title.includes("🎉")){SFX.cheer();confetti(60)}
 }
 // Quick banners for cash that arrives while play keeps going.
 function toast(cls,big,small){
@@ -721,5 +731,5 @@ document.addEventListener("keydown",e=>{
 const legend=[["A","Action"],["H","Home"],["F","Pal"],["B","Baby"],["I","Lucky number"],["P","Payday"]];
 for(const[k,t]of legend){const x=el("span",null,ICON[k]+" "+t);x.style.background=FILL[k];$("legend").append(x)}
 muteLabels();musicLabels();mapLabel();drawSetup();
-window.__bra={get ceremony(){return ceremony&&{ready:!!ceremony.button}},spots(){const M=game.state.map,out=[];for(let leg=0;leg<6;leg++)for(const sec of FORKED[leg]||[[null,"town","hills",null,null,"sunset"][leg]])for(let k=1;k<M.leg;k++){const n=leg*M.leg+k;if(M.patterns[sec][k-1]!=="_")out.push({id:sec+k,p:point(n,asBranch(sec))})}for(let k=0;k<=6;k++)out.push({id:"stop"+k,stop:true,p:point(k*M.leg)});return out},get music(){return music&&{bar:music.bar,gain:music.gain,ctx:actx}},get game(){return game},get question(){return question},readText:()=>readText()};
+window.__bra={SFX,get ceremony(){return ceremony&&{ready:!!ceremony.button}},spots(){const M=game.state.map,out=[];for(let leg=0;leg<6;leg++)for(const sec of FORKED[leg]||[[null,"town","hills",null,null,"sunset"][leg]])for(let k=1;k<M.leg;k++){const n=leg*M.leg+k;if(M.patterns[sec][k-1]!=="_")out.push({id:sec+k,p:point(n,asBranch(sec))})}for(let k=0;k<=6;k++)out.push({id:"stop"+k,stop:true,p:point(k*M.leg)});return out},get music(){return music&&{bar:music.bar,gain:music.gain,ctx:actx}},get game(){return game},get question(){return question},readText:()=>readText()};
 })();
