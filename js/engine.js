@@ -39,8 +39,10 @@ const HOMES=[
  ["Castle",34,24,44,60,"Towers, flags and a moat."]].map(([name,price,low,mid,high,blurb],art)=>({name,price,low,mid,high,blurb,art}));
 const saleValue=(h,n)=>n<=3?h.low:n<=7?h.mid:h.high;
 const F=(name,emoji,perk,n)=>({name,emoji,perk,n});
-const FRIENDS=[F("Maya","👩‍🍳","pay",1),F("Leo","🧑‍🔬","pay",1),F("Sam","🧑‍💼","end",12),F("Nina","👩‍🎨","end",12),F("Pop Joe","👴","end",10),F("Zoe","👩‍🚒","now",6),F("Max the monkey","🐵","now",6),F("Ruby","👩‍🌾","now",7),
- F("Bo the dog","🐕","end",9),F("Mo the cat","🐈","now",5),F("Tu the turtle","🐢","end",11),F("Pip the pony","🐴","pay",1),F("Kiki the bird","🦜","now",5),F("Hop the bunny","🐇","end",9)];
+const FRIENDS=[F("Maya","👩‍🍳","pay",1),F("Leo","🧑‍🔬","pay",1),F("Sam","🧑‍💼","end",12),F("Nina","👩‍🎨","end",12),F("Pop Joe","👴","end",10),F("Zoe the skateboard","🛹","now",6),F("Max the monkey","🐵","now",6),F("Ruby","👩‍🌾","now",7),
+ F("Bo the dog","🐕","end",9),F("Mo the cat","🐈","now",5),F("Tu the turtle","🐢","end",11),F("Pip the pony","🐴","pay",1),F("Kiki the bird","🦜","now",5),F("Hop the bunny","🐇","end",9),
+ // silly pals: things that somehow want a ride
+ F("Ben the banana","🍌","now",5),F("Dot the donut","🍩","now",6),F("Sid the sock","🧦","end",10),F("Ron the rock","🪨","end",12),F("Cal the cactus","🌵","end",9),F("Tia the taco","🌮","pay",1)];
 const PETS=["Max the monkey","Bo the dog","Mo the cat","Tu the turtle","Pip the pony","Kiki the bird","Hop the bunny"];
 const perkText=f=>f.perk==="pay"?`💰 +$${f.n} each payday`:f.perk==="end"?`🏁 $${f.n} at the end`:`💵 $${f.n} now`;
 // Action cards are little stories. Each choice is a label, an effect and an amount.
@@ -112,6 +114,25 @@ const CARDS=[
  card("🏖️","Sand castle","It is sand castle day! Build a small one alone, or a giant one with all in your car?",get(5),getPer(1,2,"rider"))
 ];
 
+// Everybody spins: all drivers play, and the highest spin wins the prize.
+const E=(emoji,title,prize,story)=>({emoji,title,prize,story});
+const CONTESTS=[
+ E("🍉","Seed spit contest","cash","All cars stop at a farm. Who can spit a melon seed the farthest? Ready... set... PTOO!"),
+ E("📦","Box car race","cash","You all make race cars out of old boxes and zoom down a big hill. Hold on tight!"),
+ E("🐸","Frog jump","cash","Each driver finds a frog for the big frog jump. Ribbit! Whose frog will hop the farthest?"),
+ E("🫧","Bubble gum pop","cash","It is bubble gum time! Who can blow the biggest bubble of all? Bigger, bigger... POP!"),
+ E("🤪","Funny face contest","pal","A new pal wants to ride with the funniest driver. Make your best funny face!"),
+ E("🎶","Silly song contest","pal","A new pal loves silly songs and wants a ride. Each driver sings one. La la BOING!"),
+ E("🕺","Dance off","pal","A new pal turns up the music by the road. Everyone out of the car and dance!")
+];
+// A pal prize turns into cash when the winner has a full car.
+const CONTEST_CASH=10;
+// The fewest and most contests in a game, by number of drivers. Each game picks a number in that range.
+const CONTEST_RANGE={2:[1,2],3:[3,4],4:[3,4]};
+// For a game with that many contests: how far along the road (from 0 to 1) the first car
+// must be before each one can come up. This spreads them out.
+const CONTEST_DUE={1:[.35],2:[.2,.55],3:[.15,.4,.62],4:[.1,.28,.46,.64]};
+
 const fxPic=fx=>({get:"🏦",pay:"💸",fromAll:"👥",toAll:"🎁",fromOne:"👉",toOne:"🤲",gamble:"🎲",dare:"🎢",move:"🚗"})[fx];
 const layout=name=>{const{leg,patterns}=LENGTHS[name]||LENGTHS.long;return{leg,patterns,end:leg*6,stops:[1,2,3,4,5].map(k=>k*leg)}};
 const legOf=(pos,M)=>Math.max(0,Math.ceil(pos/M.leg)-1);
@@ -171,7 +192,8 @@ function create(cfg,rng=Math.random){
  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=int(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
  const players=cfg.players.map((p,i)=>({...p,i,pos:0,money:15,lastNews:"",iou:0,shop:0,fixed:[],branch:{},lastStop:0,paid:new Set(),job:null,homes:[],riders:[],invest:null,married:false,raise:0,toy:0,rank:0,turns:0,stats:{bumps:0,bumped:0,actions:0,pay:0,exact:0,tens:0,low:0,dares:0,gave:0,oops:0,back:0}}));
  const M=layout(cfg.length);
- const S={turn:[],map:M,players,current:cfg.first||0,bump:cfg.bump,log:[],finished:0,deck:shuffle(CARDS),discard:[],over:false};
+ const[fewest,most]=CONTEST_RANGE[players.length];
+ const S={turn:[],contests:[],contestGoal:fewest+int(most-fewest+1),map:M,players,current:cfg.first||0,bump:cfg.bump,log:[],finished:0,deck:shuffle(CARDS),discard:[],over:false};
  const PAYOUTS=PAYOUT_BY_COUNT[players.length];
  const taken=new Set(), say=m=>S.log.push(m), active=()=>players.filter(p=>!p.rank);
  const others=p=>active().filter(q=>q!==p);
@@ -245,6 +267,9 @@ function create(cfg,rng=Math.random){
    if(o.id==="toy"){p.money-=FLY.cost;p.stats.dares++;const s=yield*spin(p,"🛵 Test the fly bike","Spin 6 or more!");p.toy=s>=6?FLY.win:FLY.lose;yield*ok(p,"event",s>=6?"🛵 It flies!":"🛵 It just hops.",`You get $${p.toy} at the end.`)}
   }
   if(n===3||n===5){const bonus=n===3?5:8;p.money+=bonus;yield*ok(p,"event",n===3?"🎊 Town fair!":"🥳 Big party!",`You get $${bonus}.`)}
+  // Every car stops here, so a game cannot miss out: it makes up the fewest number here,
+  // and may add another one if there has been a break since the last.
+  if(n===5&&contestOwed()&&(S.contests.length<fewest||rested())){why="🥳 Party game! Everybody plays";yield*contest(p)}
  }
  function* move(p,steps){
   for(let k=0;k<steps&&p.pos<M.end;k++){
@@ -276,7 +301,40 @@ function create(cfg,rng=Math.random){
   return[[x.label,""]];
  }
  const needsOthers=x=>/All|One/.test(x.fx);
+ const contestOwed=()=>S.contests.length<S.contestGoal;
+ // After a contest, every driver gets about one turn before the next one can start.
+ const turnsTaken=()=>players.reduce((s,q)=>s+q.turns,0);
+ const rested=()=>!S.contests.length||turnsTaken()-S.contests.at(-1).turn>=active().length;
+ const contestDue=()=>contestOwed()&&rested()&&Math.max(...players.map(q=>q.pos))>=CONTEST_DUE[S.contestGoal][S.contests.length]*M.end;
+ function* contest(p){
+  const free=FRIENDS.filter(f=>!taken.has(f)),last=S.contests.at(-1);
+  const pool=shuffle(CONTESTS.filter(c=>!S.contests.some(x=>x.title===c.title)&&(c.prize==="cash"||free.length)));
+  // Cash and pal prizes take turns when there is a pal left.
+  const c=(last&&pool.find(x=>x.prize!==last.prize))||pool[0];
+  const pal=c.prize==="pal"?shuffle(free)[0]:null;
+  S.contests.push({title:c.title,prize:c.prize,turn:turnsTaken()});say(`${c.emoji} Everybody spins: ${c.title}.`);
+  // The driver who started it spins first, then the others in turn order.
+  const rows=players.map((q,k)=>({i:players[(p.i+k)%players.length].i,n:null,out:false}));
+  const show=winner=>({emoji:c.emoji,title:c.title,story:c.story,cash:CONTEST_CASH,pal:pal&&{name:pal.name,emoji:pal.emoji,perk:perkText(pal)},rows:rows.map(r=>({...r})),winner});
+  const reason=why;
+  let tie="",w=null;
+  while(!w){
+   for(const r of rows.filter(r=>!r.out)){const q=players[r.i];
+    yield*ask(q,"contest",`🌼 ${q.name}, spin!`,tie||"Everybody spins. The highest spin wins!",[{id:"go",label:`${q.name}, spin!`,emoji:"🌼"}],{why:reason,contest:show(null)});
+    r.n=spinNum();yield{spin:r.n,who:q.i}}
+   const left=rows.filter(r=>!r.out),hi=Math.max(...left.map(r=>r.n)),top=left.filter(r=>r.n===hi);
+   if(top.length===1)w=players[top[0].i];
+   else{tie=`Tie at ${hi}! ${top.map(r=>players[r.i].name).join(" and ")} spin again.`;for(const r of rows){if(!top.includes(r))r.out=true;else r.n=null}}
+  }
+  const joins=pal&&w.riders.length<MAX_RIDERS;
+  let result;
+  if(joins){taken.add(pal);w.riders.push(pal);if(pal.perk==="now")w.money+=pal.n;result=`${pal.name} rides with ${w.name} now!`}
+  else{w.money+=CONTEST_CASH;result=(pal?`${w.name}'s car is full, so the prize is cash. `:"")+`${w.name} gets $${CONTEST_CASH}.`}
+  say(`🏆 ${w.name} wins: ${c.title}.`);
+  yield*ask(p,"contest",`🏆 ${w.name} wins!`,result,[{id:"ok",label:"OK",emoji:"👍"}],{why:reason,contest:show(w.i)});
+ }
  function* action(p){
+  if(contestDue()){yield*contest(p);return}
   // A story must make sense: no pet story without a pet. With nobody left to trade with,
   // cards that need another driver are skipped too.
   let c,list=[];
@@ -409,6 +467,6 @@ function create(cfg,rng=Math.random){
  }
  return{state:S,flow:run()};
 }
-return{create,cash,familyOf,countOf,giveAwards,AWARDS,MAX_TROPHIES,PETS,SCHOOL_COST,TICKET,REPAY,END_COST,MAX_BORROW,FLY,SHOP,FIX,layout,typeAt,spaceId,sectionOf,saleValue,perkText,LENGTHS,PAY_BONUS,NAMES,CARDS,JOBS,HOMES,FRIENDS};
+return{create,cash,familyOf,countOf,giveAwards,AWARDS,MAX_TROPHIES,PETS,SCHOOL_COST,TICKET,REPAY,END_COST,MAX_BORROW,FLY,SHOP,FIX,layout,typeAt,spaceId,sectionOf,saleValue,perkText,LENGTHS,PAY_BONUS,NAMES,CARDS,CONTESTS,CONTEST_CASH,CONTEST_RANGE,CONTEST_DUE,MAX_RIDERS,JOBS,HOMES,FRIENDS};
 })();
 if(typeof module!=="undefined")module.exports=BRA;

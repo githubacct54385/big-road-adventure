@@ -97,7 +97,8 @@ const hush=()=>{try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}d
 const speakable=t=>String(t).replace(/[\p{Extended_Pictographic}️‍]/gu,"").replace(/👍|👎/g,"").replace(/\+\$(\d+)/g,"plus $1 dollars").replace(/\$(\d+)/g,"$1 dollars").replace(/(\d)\+/g,"$1 or more").replace(/\s+/g," ").trim();
 function readText(){
  const q=question;if(!q)return"";
- const parts=[q.why||"",q.title,q.action?q.action.story:"",q.text];
+ const parts=[q.why||"",q.title,q.action?q.action.story:"",q.contest&&q.contest.winner==null?q.contest.story:"",q.text];
+ if(q.contest&&q.contest.winner==null)parts.push(q.contest.pal?`The prize is a new pal, ${q.contest.pal.name}`:`The prize is $${q.contest.cash}`);
  for(const x of q.items||[])parts.push(`${x.i===q.player?"":game.state.players[x.i].name+". "}${x.label}, ${x.n<0?"pay":"get"} $${Math.abs(x.n)}`);
  for(const c of q.changes||[]){const who=game.state.players[c.i].name;if(c.n)parts.push(c.n>0?`${who} gets $${c.n}`:`${who} pays $${-c.n}`);if(c.t)parts.push(c.t>0?`${who} gets ${c.t===1?"1 ticket":c.t+" tickets"}`:`${who} pays back ${-c.t}`)}
  for(const[a,b]of q.math||[])parts.push(`${a} ${b.replace("+$","$").replace("−$","$")}`);
@@ -334,12 +335,12 @@ function flight(from,to){const d=$("bigdisc");if(calm||FAST||!d.animate)return P
  const[x1,y1]=center(from),[x2,y2]=center(d),scale=from.getBoundingClientRect().width/d.getBoundingClientRect().width,small=`translate(${x1-x2}px,${y1-y2}px) scale(${scale})`;
  return d.animate(to?[{transform:small},{transform:"none"}]:[{transform:"none"},{transform:small}],{duration:360,easing:"ease-in-out"}).finished.catch(()=>{})}
 function parkSpinner(){$("bigspin").className="";$("spinhome").append($("spinner"))}
-async function bigSpin(n,who){
+async function bigSpin(n,who,named){
  const g=game,big=$("bigspin");$("bigname").textContent=`${who.token} ${who.name} spins!`;$("bignum").textContent="";$("bignum").className="";
  $("bigdisc").append($("spinner"));big.className="on";
  await flight($("spinhome"),true);if(game!==g)return;
  SFX.spin();spinTo(n);await wait(spinMs()+80);while(paused)await wait(100);if(game!==g)return;
- $("bignum").textContent=`${n}!`;$("bignum").className="pop";SFX.land();dice="You got "+n+"!";render();
+ $("bignum").textContent=`${n}!`;$("bignum").className="pop";SFX.land();dice=(named?who.name:"You")+" got "+n+"!";render();
  await wait(quick?550:800);while(paused)await wait(100);if(game!==g)return;
  $("bignum").textContent="";$("bigname").textContent="";await flight($("spinhome"),false);if(game!==g)return;
  parkSpinner();
@@ -487,7 +488,7 @@ function drawSide(){
  markSpinner();
  const news=S.log.slice(-3);$("news").textContent="";for(const m of news)$("news").append(el("div",null,m));$("news").scrollTop=999;
 }
-const STAGE=["house","friend","action","invest","path","event","job","sale","player","note","repay","summary"];
+const STAGE=["house","friend","action","invest","path","event","job","sale","player","note","repay","summary","contest"];
 // Purchases and other big choices need Return after the number key.
 const CONFIRM=["house","invest","path","job","event","repay"];
 const RISK=h=>{const lose=(h.price-h.low)/h.price;return lose<.25?["🟢 Safe","#d9f7df"]:lose<.5?["🟡 Some risk","#fff3bf"]:["🔴 Wild!","#ffd6d6"]};
@@ -497,7 +498,7 @@ function houseCard(h,cls,full=true){
  if(full){c.append(el("span","price","$"+h.price));const[t,bg]=RISK(h),r=el("span","risk",t);r.style.background=bg;c.append(r,el("small",null,"Sells for:"));const odds=el("div","odds");for(const[face,range,v]of[["😢","1 to 3",h.low],["🙂","4 to 7",h.mid],["🤩","8 to 10",h.high]]){const x=el("span");x.append(el("i",null,face),el("span",null,range),el("b",null,"$"+v));odds.append(x)}c.append(odds)}
  return c;
 }
-function keyLabel(q,op,k){if(q.options.length<2)return q.kind==="roll"||q.kind==="spin"?"Space":"Return";if(q.kind==="invest")return op.num?String(+op.id%10):"Return";return k<9?String(k+1):""}
+function keyLabel(q,op,k){if(q.options.length<2)return ["roll","spin","contest"].includes(q.kind)&&!(q.contest&&q.contest.winner!=null)?"Space":"Return";if(q.kind==="invest")return op.num?String(+op.id%10):"Return";return k<9?String(k+1):""}
 const SPOT_WORDS={B:["Baby","Babies"],F:["Pal","Pals"],A:["Action","Actions"],I:["Lucky number","Lucky numbers"],H:["Home","Homes"],P:["Payday","Paydays"]};
 const spotsOn=id=>[...game.state.map.patterns[id]].filter(c=>c!=="_");
 const spotCounts=id=>{const list=spotsOn(id);return Object.keys(SPOT_WORDS).map(t=>[t,list.filter(c=>c===t).length])};
@@ -520,11 +521,23 @@ function optionButton(q,op,k){
  b.append(pic,t);if(single){const kb=b.querySelector(".key");if(kb)kb.style.cssText="left:auto;right:-8px"}
  b.onclick=ev=>{ev.preventDefault();if(question===q)answer(op.id)};return b;
 }
+// Everybody spins: the story, the prize, and a box for each driver's number.
+function contestCard(q,flip){
+ const k=q.contest,done=k.winner!=null,c=el("div","card action contest"+flip);
+ const top=el("div","chead");top.append(el("span","big",k.emoji),el("p","story",k.story));
+ const prize=el("div","prizeline");
+ prize.append(el("b",null,k.pal?`🏆 Prize: ${k.pal.emoji} ${k.pal.name} joins you!`:`🏆 Prize: $${k.cash}`));
+ if(k.pal)prize.append(el("small",null,`${k.pal.perk} · Full car? Get $${k.cash}.`));
+ const list=el("div","spinners");
+ for(const r of k.rows){const p=game.state.players[r.i],up=!done&&r.i===q.player,d=el("div","spinbox"+(up?" up":"")+(r.out?" out":"")+(k.winner===r.i?" champ":""));
+  d.style.borderColor=p.color;d.dataset.i=r.i;d.append(el("span","face",p.face),el("b","who",p.name),el("span","num",r.n==null?"❓":String(r.n)));list.append(d)}
+ c.append(top,prize,list);return c;
+}
 function drawStage(){
  const q=question,on=!!q&&(STAGE.includes(q.kind)),so=$("stageopts"),cards=$("cards");
  $("stage").style.display=on?"block":"none";so.textContent="";so.className="opts"+(q&&q.kind==="invest"?" nums":"")+(q&&q.kind==="path"?" roads":"")+(q&&["event","job"].includes(q.kind)&&q.options.length>3?` grid g${q.options.length}`:"");$("hint").textContent="";
  if(!on){cards.textContent="";shownCards=null;return}
- $("why").textContent=q.why||"";$("st").textContent=q.action?q.action.title:q.title;$("sx").textContent=q.action&&q.kind==="action"?"":q.text;
+ $("why").textContent=q.why||"";$("st").textContent=q.action?q.action.title:q.contest&&q.contest.winner==null?q.contest.title:q.title;$("sx").textContent=q.action&&q.kind==="action"?"":q.text;
  const fresh=shownCards!==q;shownCards=q;cards.textContent="";
  const flip=fresh?" flip":"";
  if(q.kind==="house"||q.kind==="friend")q.options.forEach((op,k)=>{const h=op.house,f=op.friend;if(!h&&!f)return;
@@ -540,6 +553,7 @@ function drawStage(){
  else if(q.kind==="note"){const c=el("div","card note"+flip);c.append(el("span","big",q.pic));
   if(q.changes&&q.changes.length){const rows=el("div","rows");for(const ch of q.changes){const who=game.state.players[ch.i],r=el("div",ch.n>0?"up":"down");r.append(el("span",null,`${who.token} ${who.name}`),el("span",null,[ch.n&&(ch.n>0?"+$":"−$")+Math.abs(ch.n),ch.t&&`${ch.t>0?"+":"−"}${Math.abs(ch.t)} 🎟️`].filter(Boolean).join("  ")));if(!ch.n&&ch.t)r.className=ch.t>0?"down":"up";rows.append(r)}c.append(rows)}
   cards.append(c)}
+ else if(q.contest)cards.append(contestCard(q,flip));
  else if(q.action){const c=el("div","card action"+flip);c.append(el("span","big",q.action.emoji),el("p","story",q.action.story));
   if(q.kind==="action"&&q.options.length===1){c.append(el("b","outcome",q.text));
    if(q.math&&(q.math.length>1||q.action.choices[0].per)){const rows=el("div","rows math");for(const[a,b]of q.math){const r=el("div");r.append(el("span",null,a),el("span",null,b));rows.append(r)}c.append(rows)}}
@@ -553,7 +567,7 @@ function render(){
  drawSide();$("spinresult").textContent=dice;drawStage();
  const o=$("opts");o.textContent="";document.querySelector("aside").classList.toggle("spinask",!!question&&question.kind==="spin");$("why2").textContent=question&&!STAGE.includes(question.kind)?question.why||"":"";$("q").textContent=question?question.title:"";$("qt").textContent=question?question.text:"";
  if(!question)return;
- if(STAGE.includes(question.kind)){$("q").textContent=question.options.length>1?"👈 Your pick!":"👈 Look!";$("qt").textContent=""}
+ if(STAGE.includes(question.kind)){$("q").textContent=question.options.length>1?"👈 Your pick!":question.contest&&question.contest.winner==null?"👈 Spin!":"👈 Look!";$("qt").textContent=""}
  else{if(question.house){const mini=houseCard(question.house,"card",false);mini.style.cssText="width:200px;margin:0 auto 8px;box-shadow:none";mini.querySelector("svg").style.height="76px";o.append(mini)}
   question.options.forEach((op,k)=>o.append(optionButton(question,op,k)))}
  const s=$("stage").querySelector(".sel");if(s&&question&&!question.house)s.scrollIntoView({block:"nearest"});
@@ -605,7 +619,8 @@ async function advance(value){
  busy=true;const g=game;render();
  let r=g.flow.next(value);
  while(!r.done&&!r.value.ask){
-  if(r.value.spin){dice="🌼 …";render();await bigSpin(r.value.spin,g.state.players[g.state.current]);if(game!==g)return}
+  // In a contest, drivers spin out of turn, so the engine says who is spinning.
+  if(r.value.spin){dice="🌼 …";render();await bigSpin(r.value.spin,g.state.players[r.value.who??g.state.current],r.value.who!=null);if(game!==g)return}
   else if(r.value.tally){await drive();render();moneyShow();await countMoney(r.value.tally);if(game!==g)return}
   // Payday never stops the game: a quick banner and sound while the car keeps going.
   else if(r.value.payday){await drive();render();moneyShow();payToast(r.value.payday)}
@@ -627,11 +642,11 @@ async function advance(value){
  const calmPick=question.options.findIndex(o=>o.id==="trip"||o.id==="later"||(o.id==="no"&&question.title.includes("baby")));if(calmPick>=0)sel=calmPick;
  const newTurn=turnSplash();
  // Wait a little longer before accepting a press on a turn summary, or on a new player's first screen.
- guard=newTurn?900:question.kind==="summary"?700:350;
+ guard=newTurn?900:question.kind==="summary"||question.kind==="contest"?700:350;
  shownAt=performance.now();render();moneyShow();startAuto();
  if(["house","friend","action","job","note"].includes(question.kind))SFX.flip();
  const done=(question.items||[]).find(x=>x.emoji==="🏁");if(done){SFX.cheer();confetti(done.label.startsWith("1st")?160:70)}
- if(question.title.includes("🎉")){SFX.cheer();confetti(60)}
+ if(question.title.includes("🎉")||(question.contest&&question.contest.winner!=null)){SFX.cheer();confetti(60)}
 }
 // Quick banners for cash that arrives while play keeps going.
 function toast(cls,big,small){

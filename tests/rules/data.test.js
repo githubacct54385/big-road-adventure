@@ -34,6 +34,15 @@ test('every action card tells a story and has choices that make sense', () => {
   assert.equal(titles.size, B.CARDS.length, 'two cards share a title');
 });
 
+test('every contest tells a short story and has a prize', () => {
+  for (const c of B.CONTESTS) {
+    assert.ok(c.emoji && c.title && c.story.length > 25 && c.story.length <= 130, c.title);
+    assert.ok(['cash', 'pal'].includes(c.prize), c.title);
+  }
+  assert.equal(new Set(B.CONTESTS.map(c => c.title)).size, B.CONTESTS.length);
+  assert.ok(B.CONTESTS.some(c => c.prize === 'cash') && B.CONTESTS.some(c => c.prize === 'pal'));
+});
+
 test('counting who is in the car', () => {
   const p = { married: true, homes: [1], riders: [{ name: 'Spouse' }, { name: 'Baby' }, { name: 'Bo the dog' }, { name: 'Maya' }] };
   const got = Object.fromEntries(['pal', 'kid', 'family', 'rider', 'home', 'pet'].map(k => [k, B.countOf(p, k)]));

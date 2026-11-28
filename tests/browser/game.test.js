@@ -14,17 +14,24 @@ for (const [players, length] of [[2, 'Long'], [4, 'Short'], [4, 'Long']])
     await page.getByRole('button', { name: new RegExp(`${length} game`) }).click();
     await page.locator('#start').click();
     const kinds = new Set();
-    let splashes = 0, turn = '';
+    let splashes = 0, turn = '', contests = 0;
     await playToEnd(page, {
       seed: players * 11 + length.length,
       each: async ({ q }) => {
         kinds.add(q.kind);
+        if (q.kind === 'contest') {
+          assert.equal(await page.locator('#stage .spinbox').count(), players, 'a box for every driver');
+          // The result screen is the one with a gold winner box.
+          if (await page.locator('#stage .spinbox.champ').count()) contests++;
+        }
         const state = await page.evaluate(() => { const S = window.__bra.game.state, p = S.players[S.current]; return { key: p.i + ':' + p.turns, name: p.name, left: S.players.filter(x => !x.rank).length, splash: document.getElementById('turnsplash')?.textContent || '' }; });
         // A big name shows when the turn passes to the next player.
         if (state.key !== turn && state.left > 1 && ['roll', 'path', 'job'].includes(q.kind)) { turn = state.key; assert.ok(state.splash.includes(`${state.name}'s turn!`), 'no name for ' + state.name); splashes++; }
       },
     });
     assert.ok(splashes > 10);
+    const [fewest, most] = players === 2 ? [1, 2] : [3, 4];
+    assert.ok(contests >= fewest && contests <= most, `${contests} contests in one game`);
     for (const kind of ['roll', 'summary', 'house', 'friend']) assert.ok(kinds.has(kind), kind);
     assert.ok(!kinds.has('done'));
     assert.equal(await page.locator('#menu.score .pl').count(), players);

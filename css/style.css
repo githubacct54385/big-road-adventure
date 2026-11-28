@@ -187,3 +187,16 @@ aside>*{flex-shrink:0}
 @media(max-height:760px){.prize>svg:not(.cup){height:56px}.prize{gap:3px}.trow{padding:2px 6px}.trow svg.cup{width:40px;height:43px}.trow .t b{font-size:16px}.trow .t small{font-size:13px}.prize .howmany,.prize .wintag{font-size:15px;min-height:0}}
 @media(prefers-reduced-motion:reduce){.trow{animation:none}}
 .award-line{display:flex;flex-wrap:wrap;gap:3px 5px;justify-content:flex-start;margin:2px 0}.award-line span{font-size:13px;background:#fff3c4;border-radius:10px;padding:1px 8px;font-weight:700}
+/* everybody spins */
+.card.action.contest{width:min(600px,100%);padding:12px 16px;gap:8px}
+.contest .chead{display:flex;align-items:center;gap:12px;text-align:left}
+.card.action.contest .chead .big{font-size:56px;line-height:1.1}
+#stage .card.action.contest .story{margin:0;font-size:19px}
+.prizeline{background:#fff;border-radius:14px;padding:6px 14px;color:#23324a;align-self:stretch}
+.prizeline b{display:block;font-size:21px}.prizeline small{display:block;font-size:15px}
+.spinners{display:flex;gap:10px;justify-content:center;align-self:stretch}
+.spinbox{flex:1 1 0;min-width:0;max-width:150px;background:#fff;border:4px solid;border-radius:16px;padding:4px;display:flex;flex-direction:column;align-items:center;color:#23324a}
+.spinbox .face{font-size:30px;line-height:1.2}.spinbox .who{font-size:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spinbox .num{font-size:36px;font-weight:700;line-height:1.15}
+.spinbox.up{outline:5px solid #23324a;transform:translateY(-4px)}
+.spinbox.out{opacity:.4}
+.spinbox.champ{background:#ffd23f;outline:5px solid #b97d00}

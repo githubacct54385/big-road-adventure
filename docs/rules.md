@@ -32,6 +32,17 @@ Every car stops at each of the five stop signs, then spins again.
 - **Lucky number:** pay $10 and pick a number nobody else has. When any driver spins it to move, you get paid, more each time. With 2 players: $6 to $10. With 3: $4 to $8. With 4: $3 to $7. Landing on this spot again also pays you.
 - **Action:** a story card. Some ask you to choose, spin or dare. Some cost or pay more for each pal, kid, pet or home you have, and only come up if you have one.
 
+## Everybody spins
+
+A game with 2 drivers has **1 or 2** contests. A game with 3 or 4 drivers has **3 or 4**. Each game picks the number at random. No contest comes up twice, and cash and pal prizes usually take turns.
+
+- Every driver spins, even one who is already at the end. The highest spin wins.
+- Drivers who tie for the highest spin go again.
+- The prize is $10, or a new pal who rides with the winner. If the winner's car is full, the prize is $10.
+- Contest spins do not move cars or pay lucky numbers.
+
+A contest takes the place of a story card on an Action spot. They are spread along the road, with a break of about one turn each between them. If a game has not had its fewest number yet, a contest happens at the last stop sign (Big party).
+
 ## Wed or not
 
 - **Get wed:** each other driver pays you $3 now. Your spouse rides along and is worth $10 at the end.

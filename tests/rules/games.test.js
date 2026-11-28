@@ -5,11 +5,13 @@ const assert = require('node:assert/strict');
 const { B, play } = require('./helpers');
 
 const GAMES = Number(process.env.GAMES) || 600;
-const seen = { payday: 0, lucky: 0, summary: 0, borrowed: 0, repaid: 0, cards: new Set(), perCards: 0, dares: 0, trophies: {}, several: 0, tie: 0, owedByBills: 0 };
+const seen = { contests: new Set(), contestCounts: {}, contestTies: 0, palPrizes: 0, cashPrizes: 0, fullCar: 0, contestOnAction: 0, contestAtStop: 0, payday: 0, lucky: 0, summary: 0, borrowed: 0, repaid: 0, cards: new Set(), perCards: 0, dares: 0, trophies: {}, several: 0, tie: 0, owedByBills: 0 };
 
 function check(n, length, seed) {
   // What each player got this turn, to compare with the turn summary.
   let paydays = [], answer;
+  // The contest being played: who has spun in this round, and what everyone had when it began.
+  let contest = null, contestsDone = 0;
   let unreported = [0, 0, 0, 0];
   const S = play({
     n, length, seed, bump: seed % 2 === 0,
@@ -31,6 +33,43 @@ function check(n, length, seed) {
       assert.doesNotMatch(q.title + q.text + q.options.map(o => o.label + (o.sub || '')).join(), /undefined|NaN/);
       assert.ok(q.options.some(o => !o.disabled), q.kind);
       assert.notEqual(q.kind, 'done', 'the old All done screen is back');
+      if (q.kind === 'contest') {
+        const k = q.contest;
+        if (!contest) {
+          contest = { spins: [], money: S.players.map(x => x.money), riders: S.players.map(x => x.riders.length) };
+          seen.contests.add(k.title);
+          assert.equal(k.rows.length, n, 'every driver is in the contest');
+          if (q.why.includes('Action')) seen.contestOnAction++; else seen.contestAtStop++;
+        }
+        if (k.winner === null) {
+          assert.equal(k.rows.find(r => r.i === q.player).n, null);
+          return step => contest.spins.push({ i: step.value.who, n: step.value.spin });
+        }
+        // Everyone spun at least once, and only the winner had the top spin in the last round.
+        assert.equal(new Set(contest.spins.map(x => x.i)).size, n, 'someone did not spin');
+        if (contest.spins.length > n) seen.contestTies++;
+        const last = k.rows.filter(r => !r.out);
+        for (const r of last) assert.equal(r.n, contest.spins.filter(x => x.i === r.i).at(-1).n);
+        const top = Math.max(...last.map(r => r.n));
+        assert.deepEqual(last.filter(r => r.n === top).map(r => r.i), [k.winner]);
+        // Only the winner gets anything: either the pal or the cash.
+        S.players.forEach((x, i) => {
+          const gotPal = x.riders.length - contest.riders[i], cash = x.money - contest.money[i];
+          if (i !== k.winner) return assert.deepEqual([gotPal, cash], [0, 0], 'a driver who lost got something');
+          if (gotPal) {
+            assert.equal(gotPal, 1);
+            const pal = x.riders.at(-1);
+            assert.equal(pal.name, k.pal.name);
+            assert.equal(cash, pal.perk === 'now' ? pal.n : 0);
+            seen.palPrizes++;
+          } else {
+            assert.equal(cash, B.CONTEST_CASH);
+            if (k.pal) { assert.ok(contest.riders[i] >= B.MAX_RIDERS); seen.fullCar++; } else seen.cashPrizes++;
+          }
+        });
+        contest = null; contestsDone++;
+        return;
+      }
       const p = S.players[q.player];
       if (p.money < 0) for (const o of q.options) {
         if (o.house) assert.ok(o.borrow > 0, 'a home with no ticket while in debt');
@@ -79,6 +118,13 @@ function check(n, length, seed) {
   });
 
   assert.deepEqual(unreported, [0, 0, 0, 0], 'a payday was never reported');
+  // 1 or 2 contests with 2 drivers, 3 or 4 with 3 or 4. No contest comes up twice.
+  const [fewest, most] = n === 2 ? [1, 2] : [3, 4];
+  assert.ok(contestsDone >= fewest && contestsDone <= most, `${contestsDone} contests with ${n} drivers`);
+  assert.ok(contestsDone <= S.contestGoal);
+  assert.equal(S.contests.length, contestsDone);
+  assert.equal(new Set(S.contests.map(c => c.title)).size, contestsDone);
+  (seen.contestCounts[n] ||= new Set()).add(contestsDone);
   const best = Math.max(...S.players.map(p => p.money));
   assert.equal(S.players[S.winner].money, best, 'the winner has the most money');
   assert.equal(Boolean(S.tie), S.players.filter(p => p.money === best).length > 1);
@@ -115,8 +161,11 @@ for (const length of ['short', 'long'])
     });
 
 test('the games reached the parts we care about', () => {
-  for (const key of ['payday', 'lucky', 'summary', 'borrowed', 'repaid', 'perCards', 'dares', 'several', 'owedByBills'])
+  for (const key of ['contestTies', 'palPrizes', 'cashPrizes', 'contestOnAction', 'payday', 'lucky', 'summary', 'borrowed', 'repaid', 'perCards', 'dares', 'several', 'owedByBills'])
     assert.ok(seen[key] > 0, key + ' never happened');
   assert.equal(seen.cards.size, B.CARDS.length, 'some cards never came up');
+  const counts = n => [...seen.contestCounts[n]].sort();
+  assert.deepEqual([2, 3, 4].map(counts), [[1, 2], [3, 4], [3, 4]], 'every number in the range should happen');
+  assert.equal(seen.contests.size, B.CONTESTS.length, 'some contests never came up');
   for (const a of B.AWARDS) assert.ok(seen.trophies[a.id], `nobody ever won ${a.id}`);
 });
