@@ -43,15 +43,28 @@ function drumRoll(seconds){
  return()=>{try{out.gain.setTargetAtTime(0,actx.currentTime,.02);setTimeout(()=>out.disconnect(),200)}catch(e){}};
 }
 function crash(){burst(0,1.7,.28,"highpass",4500);burst(0,.35,.3,"lowpass",900);tone(98,.5,"sine",.3,0,55)}
+// Real recorded clips (js/sounds.js). They are turned into sound once the browser allows sound.
+// Until a clip is ready, or if it cannot be read, the made-up beep plays in its place.
+const clips={};
+function loadClips(){
+ for(const [name,text] of Object.entries(window.BRA_CLIPS||{})){
+  try{const raw=atob(text),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+   actx.decodeAudioData(bytes.buffer,buf=>{clips[name]=buf},()=>{})}catch(e){}
+ }
+}
+function clip(name,vol=.5){
+ const buf=clips[name];if(muted||!actx||!buf)return false;
+ try{const s=actx.createBufferSource(),g=actx.createGain();s.buffer=buf;g.gain.value=vol;s.connect(g).connect(actx.destination);s.start();return true}catch(e){return false}
+}
 const SFX={
- click:()=>tone(520,.06),pick:()=>tone(660,.07,"sine"),
+ click:()=>clip("click",.7)||tone(520,.06),pick:()=>clip("pick",.6)||tone(660,.07,"sine"),
  spin:()=>{const n=24;for(let k=1;k<=n;k++)tone(700+(k%2)*160,.035,"square",.05,spinMs()/1000*(1-Math.cbrt(1-(k-.5)/n)))},
  land:()=>{tone(660,.1);tone(990,.18,"triangle",.16,.09)},
  step:()=>tone(240,.07,"sine",.12,0,360),
- coin:()=>{tone(988,.08,"square",.08);tone(1319,.25,"square",.08,.08)},
- lose:()=>{tone(330,.18,"sawtooth",.08);tone(220,.3,"sawtooth",.08,.16)},
- flip:()=>tone(200,.22,"sine",.12,0,900),
- bump:()=>{tone(150,.25,"square",.14,0,60);tone(300,.2,"sine",.1,.1,700)},
+ coin:()=>clip("coin",.5)||(tone(988,.08,"square",.08),tone(1319,.25,"square",.08,.08)),
+ lose:()=>clip("lose",.6)||(tone(330,.18,"sawtooth",.08),tone(220,.3,"sawtooth",.08,.16)),
+ flip:()=>clip("flip",.5)||tone(200,.22,"sine",.12,0,900),
+ bump:()=>clip("bump",.8)||(tone(150,.25,"square",.14,0,60),tone(300,.2,"sine",.1,.1,700)),
  cheer:(late=0)=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.2,"triangle",.17,late+i*.12)),
  // "Oof!" A low, buzzy voice that drops in pitch, shaped like a mouth saying "oh", then a puff of air for the "f".
  oof:()=>{
@@ -63,7 +76,7 @@ const SFX={
   burst(.22,.14,.12,"highpass",2500);
  }
 };
-function wake(){try{actx??=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}}
+function wake(){try{if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();loadClips()}if(actx.state==="suspended")actx.resume()}catch(e){}}
 addEventListener("pointerdown",wake,true);addEventListener("keydown",wake,true);
 function muteLabels(){for(const id of["mute0","mutebtn"]){$(id).innerHTML="";$(id).append(muted?"🔇 Off ":"🔊 Sound ",el("kbd",null,"S"))}}
 function toggleMute(){muted=!muted;if(muted)hush();muteLabels();SFX.click();musicSync()}
@@ -731,5 +744,5 @@ document.addEventListener("keydown",e=>{
 const legend=[["A","Action"],["H","Home"],["F","Pal"],["B","Baby"],["I","Lucky number"],["P","Payday"]];
 for(const[k,t]of legend){const x=el("span",null,ICON[k]+" "+t);x.style.background=FILL[k];$("legend").append(x)}
 muteLabels();musicLabels();mapLabel();drawSetup();
-window.__bra={SFX,get ceremony(){return ceremony&&{ready:!!ceremony.button}},spots(){const M=game.state.map,out=[];for(let leg=0;leg<6;leg++)for(const sec of FORKED[leg]||[[null,"town","hills",null,null,"sunset"][leg]])for(let k=1;k<M.leg;k++){const n=leg*M.leg+k;if(M.patterns[sec][k-1]!=="_")out.push({id:sec+k,p:point(n,asBranch(sec))})}for(let k=0;k<=6;k++)out.push({id:"stop"+k,stop:true,p:point(k*M.leg)});return out},get music(){return music&&{bar:music.bar,gain:music.gain,ctx:actx}},get game(){return game},get question(){return question},readText:()=>readText()};
+window.__bra={SFX,get clips(){return Object.keys(clips)},get ceremony(){return ceremony&&{ready:!!ceremony.button}},spots(){const M=game.state.map,out=[];for(let leg=0;leg<6;leg++)for(const sec of FORKED[leg]||[[null,"town","hills",null,null,"sunset"][leg]])for(let k=1;k<M.leg;k++){const n=leg*M.leg+k;if(M.patterns[sec][k-1]!=="_")out.push({id:sec+k,p:point(n,asBranch(sec))})}for(let k=0;k<=6;k++)out.push({id:"stop"+k,stop:true,p:point(k*M.leg)});return out},get music(){return music&&{bar:music.bar,gain:music.gain,ctx:actx}},get game(){return game},get question(){return question},readText:()=>readText()};
 })();

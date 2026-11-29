@@ -51,6 +51,17 @@ for (const [players, length] of [[2, 'Long'], [4, 'Short'], [4, 'Long']])
     await page.close();
   });
 
+test('the recorded sound clips can be read by the browser', async () => {
+  const { page, errors } = await open(browser);
+  const names = await page.evaluate(() => Object.keys(window.BRA_CLIPS));
+  assert.equal(names.length, 6);
+  await page.keyboard.press('2'); // any key lets the browser turn on sound
+  await page.waitForFunction(n => window.__bra.clips.length === n, names.length, { timeout: 10000 });
+  assert.deepEqual(await page.evaluate(() => window.__bra.clips.sort()), names.sort());
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 // Walks into a screen where only one button is possible and returns it.
 async function reachMessage(page) {
   for (let i = 0; i < 600; i++) {
