@@ -1,7 +1,10 @@
-// How fair is the game? Plays many games and prints averages: node tools/balance.js [games]
+// How fair is the game? Plays many games and prints averages: node tools/balance.js [games] [map]
+// map is classic (the default) or snow.
 // The pretend players take the best paid job and choose almost everything else at random.
 const { B, play, random } = require('../tests/rules/helpers');
 const GAMES = Number(process.argv[2]) || 20000;
+const MAP = process.argv[3] || 'classic';
+if (!B.MAP_IDS.includes(MAP)) throw new Error(`unknown map ${MAP}. Use one of: ${B.MAP_IDS.join(', ')}`);
 
 const pay = o => Number((o.sub || '').match(/\$(\d+)/)?.[1] || 0);
 function run(length, n, forced) {
@@ -11,7 +14,7 @@ function run(length, n, forced) {
     const rng = random(g * 31 + n);
     let mine = null;
     const S = play({
-      n, length, seed: g * 7 + n, bump: true,
+      n, length, map: MAP, seed: g * 7 + n, bump: true,
       choose: q => {
         presses++;
         const open = q.options.filter(o => !o.disabled);
@@ -37,7 +40,7 @@ function run(length, n, forced) {
 }
 
 const one = x => (Math.round(x * 10) / 10).toFixed(1);
-console.log(`${GAMES} games in each row\n`);
+console.log(`${GAMES} games in each row, on the ${MAP} map\n`);
 for (const length of ['long', 'short'])
   for (const n of [2, 3, 4]) {
     const r = run(length, n), avg = t => one(t[0] / t[1]), wins = t => one(100 * t[2] / t[1]);
