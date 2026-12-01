@@ -7,14 +7,14 @@ const { B, play } = require('./helpers');
 const GAMES = Number(process.env.GAMES) || 600;
 const seen = { contests: new Set(), contestCounts: {}, contestTies: 0, palPrizes: 0, cashPrizes: 0, fullCar: 0, contestOnAction: 0, contestAtStop: 0, payday: 0, lucky: 0, summary: 0, borrowed: 0, repaid: 0, cards: new Set(), perCards: 0, dares: 0, trophies: {}, several: 0, tie: 0, owedByBills: 0 };
 
-function check(n, length, seed) {
+function check(n, length, seed, map = 'classic') {
   // What each player got this turn, to compare with the turn summary.
   let paydays = [], answer;
   // The contest being played: who has spun in this round, and what everyone had when it began.
   let contest = null, contestsDone = 0;
   let unreported = [0, 0, 0, 0];
   const S = play({
-    n, length, seed, bump: seed % 2 === 0,
+    n, length, map, seed, bump: seed % 2 === 0,
     choose: (q, state) => { const open = q.options.filter(o => !o.disabled); answer = open[(seed * 31 + state.players[q.player].turns * 7 + state.players[q.player].pos + open.length) % open.length]; return answer.id; },
     watch(item, S) {
       const before = S.players.map(p => ({ money: p.money, iou: p.iou, homes: p.homes.length }));
@@ -151,14 +151,16 @@ function check(n, length, seed) {
   }
 }
 
-for (const length of ['short', 'long'])
-  for (const n of [2, 3, 4])
-    test(`${GAMES} ${length} games with ${n} players keep the rules`, () => {
-      for (let g = 0; g < GAMES; g++) {
-        const seed = g * 97 + n * 13 + (length === 'long' ? 1 : 2);
-        try { check(n, length, seed); } catch (e) { e.message = `seed ${seed}: ${e.message}`; throw e; }
-      }
-    });
+// Every map is played with every number of drivers and both lengths. The first map keeps the seeds it always had.
+for (const map of B.MAP_IDS)
+  for (const length of ['short', 'long'])
+    for (const n of [2, 3, 4])
+      test(`${GAMES} ${length} games with ${n} players on the ${map} map keep the rules`, () => {
+        for (let g = 0; g < GAMES; g++) {
+          const seed = g * 97 + n * 13 + (length === 'long' ? 1 : 2) + (map === 'classic' ? 0 : 1000003);
+          try { check(n, length, seed, map); } catch (e) { e.message = `seed ${seed}: ${e.message}`; throw e; }
+        }
+      });
 
 test('the games reached the parts we care about', () => {
   for (const key of ['contestTies', 'palPrizes', 'cashPrizes', 'contestOnAction', 'payday', 'lucky', 'summary', 'borrowed', 'repaid', 'perCards', 'dares', 'several', 'owedByBills'])
