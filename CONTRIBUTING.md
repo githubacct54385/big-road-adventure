@@ -8,8 +8,8 @@ There is no build step. Open `index.html` in a browser, change a file, and reloa
 
 | Path | What is in it |
 | --- | --- |
-| `js/engine.js` | The rules, jobs, homes, pals, action cards and trophies. No screen code. |
-| `js/ui.js` | Screens, map, spinner, sound, music and keys |
+| `js/engine.js` | The rules, jobs, homes, pals, action cards and trophies, and the names of each map. No screen code. |
+| `js/ui.js` | Screens, the map pictures (one road and scenery for each map), spinner, sound, music and keys |
 | `js/art.js` | Home pictures, drawn with code |
 | `css/style.css` | Looks and layout |
 | `tests/rules/` | Rule checks that run in Node |
@@ -33,14 +33,23 @@ npm test
 
 | Command | What it checks | Rough time |
 | --- | --- | --- |
-| `npm run test:rules` | Card and road lists, then 3,600 whole games | Under a minute |
-| `GAMES=6000 npm run test:rules` | The same with 36,000 games. Run before a release. | About a minute |
-| `npm run test:browser` | Keyboard games, Quick and Calm turns, and that cards fit the window | A few minutes |
-| `npm run balance` | Not pass or fail. Prints how money and wins differ between choices. | About a minute |
+| `npm run test:rules` | Card and road lists, then 7,200 whole games (both maps) | Under a minute |
+| `GAMES=6000 npm run test:rules` | The same with 72,000 games. Run before a release. | A few minutes |
+| `npm run test:browser` | Keyboard games on both maps, Quick and Calm turns, and that cards and the first screen fit the window | A few minutes |
+| `npm run balance` | Not pass or fail. Prints how money and wins differ between choices. Add a map: `node tools/balance.js 20000 snow` | About a minute |
 
 To try the Safari engine: `npx playwright install webkit`, then `BROWSER=webkit npm run test:browser`. Passing that is a good sign, but it is not the same as testing Safari on a Mac.
 
 A failing rules test prints a `seed` number. The same seed plays the same game again, as long as the rules have not changed.
+
+## Adding a map
+
+Every map has the same rules and the same spots. A map changes the words and the pictures only.
+
+1. In `js/engine.js`, add an entry to `MAPS`: a `name`, an `emoji`, a name for each of the nine parts of the road (`names`), and the words for the six road choices (`labels`). Use short words a 6-year-old can read. `tests/rules/maps.test.js` checks this.
+2. In `js/ui.js`, add the road: a hand-placed list of points like `SNOW`, and the scenery in `buildWorld()`. Add a small picture in `mapThumb()` and a key in `MAPKEY` for the first screen.
+3. Check the first screen still fits at 1280 × 720 (`tests/browser/layout.test.js`).
+4. The first map must draw and play exactly as before: its seeded games and its board picture must not change.
 
 ## Before you send a change
 

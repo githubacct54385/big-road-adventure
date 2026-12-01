@@ -10,6 +10,8 @@ A family board game that runs in a web browser. Two to four players take turns o
 | Drive down the winding road | Make your own driver and car |
 | --- | --- |
 | ![Cars on a winding road with colorful spaces. A side panel shows the spinner and each player's cash.](docs/screenshots/road.png) | ![The setup screen with four players, each choosing a driver, hat and car.](docs/screenshots/setup.png) |
+| **Snow Hills: a snowy map with its own road** | |
+| ![Cars on a snowy road with snow-covered trees and a stop sign. The same side panel shows the spinner and each player's cash.](docs/screenshots/snow.png) | |
 | **Buy a home** | **Everybody spins in a contest** |
 | ![A choice between a castle and a log cabin, showing what each can sell for.](docs/screenshots/homes.png) | ![The result of a seed spit contest, with a spin for each player and the winner in gold.](docs/screenshots/contest.png) |
 
@@ -52,7 +54,18 @@ Keep the files together: `index.html` needs the `css` and `js` folders beside it
 | S | All sound on or off |
 | Esc | Take a break |
 
-On the first screen you can pick a **Long** or **Short** game, and **Quick** or **Calm** turns. In Quick turns, short messages close by themselves after a few seconds. In Calm turns, every message waits.
+On the first screen you can pick a **map**, a **Long** or **Short** game, and **Quick** or **Calm** turns. In Quick turns, short messages close by themselves after a few seconds. In Calm turns, every message waits.
+
+### The maps
+
+There are two maps. They have the same rules, the same spots and the same cards. Only the look of the road and the names of its parts are different.
+
+| Map | Key on the first screen | What it is like |
+| --- | --- | --- |
+| **Big Road** (the first one) | B | A winding road through green hills, past a river |
+| **Snow Hills** | H | A road that climbs in rings around a snowy mountain, with a frozen lake and snowy stop signs |
+
+Big Road is chosen when the game opens. The game does not remember your choice, because it does not save anything.
 
 The full rules are in [docs/rules.md](docs/rules.md).
 
