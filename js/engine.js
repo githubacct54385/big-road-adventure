@@ -11,15 +11,22 @@ const SCHOOL_COST=20, INVEST_COST=10, PAYOUT_BY_COUNT={2:[6,7,8,9,10],3:[4,5,6,7
 const TICKET=10, REPAY=12, END_COST=15, MAX_BORROW=3;
 // Mix-up time choices
 const FLY={cost:12,win:30,lose:4}, SHOP={cost:10,pay:8,times:2}, FIX={cost:5,more:7}, TRIP_EACH=2, JOB_BONUS=5, GRAD_JOBS=4;
-const FORKS={0:{title:"School or work?",opts:[
-  ["college","🎓","School",`👍 Big pay: $10 to $14\n👎 No job yet. Pay $${SCHOOL_COST} now. You may owe.`],
-  ["career","🧰","Work",`👍 Job now. No bill.\n👎 Small pay: $4 to $7`]]},
+// The maps. Every map has the same rules and the same spots; only the names (and the road pictures in ui.js) differ.
+const MAPS={
+ classic:{name:"Big Road",emoji:"🚐",names:NAMES,labels:{college:"School",career:"Work",family:"Family Road",venture:"Action Road",highway:"Fast Lane",scenic:"Long Way"},icons:{}},
+ snow:{name:"Snow Hills",emoji:"🏔️",names:{college:"Ski School",career:"Snow Work",town:"Snow Town",hills:"Ice Lake",family:"Cabin Road",venture:"Slope Road",scenic:"Ridge",highway:"Tunnel",sunset:"Star Peak"},labels:{college:"Ski School",career:"Snow Work",family:"Cabin Road",venture:"Slope Road",highway:"Tunnel",scenic:"Ridge"},icons:{highway:"🚇",scenic:"🏔️"}}};
+const MAP_IDS=Object.keys(MAPS);
+// The three road splits, worded for one map.
+const forksOf=id=>{const m=MAPS[id]||MAPS.classic,L=m.labels,I=k=>m.icons[k];return{0:{title:"School or work?",opts:[
+  ["college","🎓",L.college,`👍 Big pay: $10 to $14\n👎 No job yet. Pay $${SCHOOL_COST} now. You may owe.`],
+  ["career","🧰",L.career,`👍 Job now. No bill.\n👎 Small pay: $4 to $7`]]},
  3:{title:"Family or action?",text:"Pick what you want to land on.",opts:[
-  ["family","👨‍👩‍👧","Family Road","Add pals and babies to your car.\n❌ No lucky numbers"],
-  ["venture","⚡","Action Road","Lots of cards and lucky numbers.\n❌ No new pals or babies"]]},
+  ["family","👨‍👩‍👧",L.family,"Add pals and babies to your car.\n❌ No lucky numbers"],
+  ["venture","⚡",L.venture,"Lots of cards and lucky numbers.\n❌ No new pals or babies"]]},
  4:{title:"Fast or long?",opts:[
-  ["highway","🏎️","Fast Lane","👍 Get to the end first\n👎 Fewer spots"],
-  ["scenic","🌄","Long Way","👍 More spots to get stuff\n👎 Slow"]]}};
+  ["highway",I("highway")||"🏎️",L.highway,"👍 Get to the end first\n👎 Fewer spots"],
+  ["scenic",I("scenic")||"🌄",L.scenic,"👍 More spots to get stuff\n👎 Slow"]]}}};
+const FORKS=forksOf("classic");
 const J=(college,list)=>list.split(",").map(s=>{const[name,emoji,pay]=s.split(":");return{name,emoji,pay:+pay,college}});
 const JOBS=[...J(false,"Artist:🎨:4,Ranger:🏕️:4,Baker:🧁:5,Farmer:🌽:5,Bike Pro:🚲:5,Coach:📣:5,Builder:🔨:6,Mail Pro:📬:6,Bus Boss:🚌:6,Cook:🍳:6,Fire Hero:🚒:7,Zoo Pal:🦒:7"),
  ...J(true,"Teacher:🍎:10,Game Maker:🎮:11,Planner:📐:11,Maker:⚙️:12,Science Pro:🔬:12,Pet Doc:🐶:13,Doctor:🩺:14,Pilot:✈️:14")];
@@ -134,7 +141,7 @@ const CONTEST_RANGE={2:[1,2],3:[3,4],4:[3,4]};
 const CONTEST_DUE={1:[.35],2:[.2,.55],3:[.15,.4,.62],4:[.1,.28,.46,.64]};
 
 const fxPic=fx=>({get:"🏦",pay:"💸",fromAll:"👥",toAll:"🎁",fromOne:"👉",toOne:"🤲",gamble:"🎲",dare:"🎢",move:"🚗"})[fx];
-const layout=name=>{const{leg,patterns}=LENGTHS[name]||LENGTHS.long;return{leg,patterns,end:leg*6,stops:[1,2,3,4,5].map(k=>k*leg)}};
+const layout=(name,map="classic")=>{const{leg,patterns}=LENGTHS[name]||LENGTHS.long,id=MAPS[map]?map:"classic";return{leg,patterns,end:leg*6,stops:[1,2,3,4,5].map(k=>k*leg),map:id,names:MAPS[id].names,forks:forksOf(id)}};
 const legOf=(pos,M)=>Math.max(0,Math.ceil(pos/M.leg)-1);
 function sectionOf(pos,b,M){const k=legOf(pos,M);return[b[0],"town","hills",b[3],b[4],"sunset"][k]}
 function typeAt(pos,b,M){if(pos===0)return"G";if(pos===M.end)return"END";if(M.stops.includes(pos))return"X";return M.patterns[sectionOf(pos,b,M)][(pos%M.leg)-1]}
@@ -191,7 +198,7 @@ function create(cfg,rng=Math.random){
  const int=n=>Math.floor(rng()*n), spinNum=()=>1+int(10);
  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=int(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
  const players=cfg.players.map((p,i)=>({...p,i,pos:0,money:15,lastNews:"",iou:0,shop:0,fixed:[],branch:{},lastStop:0,paid:new Set(),job:null,homes:[],riders:[],invest:null,married:false,raise:0,toy:0,rank:0,turns:0,stats:{bumps:0,bumped:0,actions:0,pay:0,exact:0,tens:0,low:0,dares:0,gave:0,oops:0,back:0}}));
- const M=layout(cfg.length);
+ const M=layout(cfg.length,cfg.map);
  const[fewest,most]=CONTEST_RANGE[players.length];
  const S={turn:[],contests:[],contestGoal:fewest+int(most-fewest+1),map:M,players,current:cfg.first||0,bump:cfg.bump,log:[],finished:0,deck:shuffle(CARDS),discard:[],over:false};
  const PAYOUTS=PAYOUT_BY_COUNT[players.length];
@@ -412,8 +419,8 @@ function create(cfg,rng=Math.random){
     let bonusSpin=false;
     do{
      p.again=false;why="";
-     const leg=p.pos/M.leg,fork=p.pos%M.leg===0&&FORKS[leg];
-     if(fork&&!p.branch[leg]){const o=yield*ask(p,"path",fork.title,fork.text||"Which is best for you?",fork.opts.map(([id,emoji,label,sub])=>({id,emoji,label,sub})),{why:"🛣️ The road splits here"});p.branch[leg]=o.id;say(`🛣️ ${p.name} takes ${NAMES[o.id]}.`);
+     const leg=p.pos/M.leg,fork=p.pos%M.leg===0&&M.forks[leg];
+     if(fork&&!p.branch[leg]){const o=yield*ask(p,"path",fork.title,fork.text||"Which is best for you?",fork.opts.map(([id,emoji,label,sub])=>({id,emoji,label,sub})),{why:"🛣️ The road splits here"});p.branch[leg]=o.id;say(`🛣️ ${p.name} takes ${M.names[o.id]}.`);
       if(o.id==="college"){const before=snapshot();p.money-=SCHOOL_COST;
        yield*note(p,"🎓 You picked School","🎓",`School costs $${SCHOOL_COST}`,p.money<0?`Now you owe $${-p.money}. That is debt. Cash you get pays it off. While you owe, the only thing you can buy is a home, with tickets.`:`You paid for school.`,{changes:changes(before)})}if(leg===0&&o.id==="career")yield*pickJob(p,false,"🧰 Pick a job!")}
      why="";
@@ -467,6 +474,6 @@ function create(cfg,rng=Math.random){
  }
  return{state:S,flow:run()};
 }
-return{create,cash,familyOf,countOf,giveAwards,AWARDS,MAX_TROPHIES,PETS,SCHOOL_COST,TICKET,REPAY,END_COST,MAX_BORROW,FLY,SHOP,FIX,layout,typeAt,spaceId,sectionOf,saleValue,perkText,LENGTHS,PAY_BONUS,NAMES,CARDS,CONTESTS,CONTEST_CASH,CONTEST_RANGE,CONTEST_DUE,MAX_RIDERS,JOBS,HOMES,FRIENDS};
+return{create,cash,familyOf,countOf,giveAwards,AWARDS,MAX_TROPHIES,PETS,SCHOOL_COST,TICKET,REPAY,END_COST,MAX_BORROW,FLY,SHOP,FIX,layout,MAPS,MAP_IDS,FORKS,typeAt,spaceId,sectionOf,saleValue,perkText,LENGTHS,PAY_BONUS,NAMES,CARDS,CONTESTS,CONTEST_CASH,CONTEST_RANGE,CONTEST_DUE,MAX_RIDERS,JOBS,HOMES,FRIENDS};
 })();
 if(typeof module!=="undefined")module.exports=BRA;

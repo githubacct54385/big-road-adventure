@@ -56,3 +56,35 @@ for (const height of [720, 780])
     assert.deepEqual(errors, []);
     await page.close();
   });
+
+// The setup screen, with the map picker, must not need scrolling.
+for (const height of [720, 780])
+  for (const key of ['b', 'h'])
+    test(`the setup screen fits at 1280 x ${height} with the ${key === 'b' ? 'first' : 'Snow Hills'} map picked`, async () => {
+      const { page, errors } = await open(browser, { height });
+      await page.keyboard.press(key);
+      await page.keyboard.press('4');
+      const fit = await page.evaluate(() => ({
+        down: document.documentElement.scrollHeight - innerHeight,
+        across: document.documentElement.scrollWidth - innerWidth,
+        start: document.getElementById('start').getBoundingClientRect().bottom - innerHeight,
+        picker: [...document.querySelectorAll('#maps button')].map(b => b.getBoundingClientRect().right - innerWidth),
+      }));
+      assert.ok(fit.down <= 0 && fit.across <= 0 && fit.start <= 0 && fit.picker.every(x => x <= 0), JSON.stringify(fit));
+      assert.deepEqual(errors, []);
+      await page.close();
+    });
+
+// The road split names are the longest labels on a Snow Hills screen. They must fit too.
+for (const height of [720, 780])
+  test(`the first road split on the Snow Hills map fits at 1280 x ${height}`, async () => {
+    const { page, errors } = await open(browser, { height });
+    await page.keyboard.press('h');
+    await page.locator('#start').click();
+    await page.waitForFunction(() => window.__bra.question?.kind === 'path');
+    const o = await overflow(page);
+    assert.ok(o.scroll <= 2 && o.out <= 0, JSON.stringify(o));
+    assert.ok((await page.locator('#stageopts').textContent()).includes('Ski School'));
+    assert.deepEqual(errors, []);
+    await page.close();
+  });

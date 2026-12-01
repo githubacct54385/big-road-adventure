@@ -11,9 +11,9 @@ const players = n => Array.from({ length: n }, (_, i) => ({ name: 'p' + i, token
 
 // Plays a whole game. choose(question, state) returns an option id.
 // watch(item, state) sees each thing the engine yields, and may return a check to run after the answer.
-function play({ n = 2, length = 'long', seed = 1, bump = true, choose, watch } = {}) {
+function play({ n = 2, length = 'long', map = 'classic', seed = 1, bump = true, choose, watch } = {}) {
   const rng = random(seed);
-  const game = B.create({ players: players(n), bump, first: seed % n, length }, rng);
+  const game = B.create({ players: players(n), bump, first: seed % n, length, map }, rng);
   const pick = choose || (q => { const open = q.options.filter(o => !o.disabled); return open[Math.floor(rng() * open.length)].id; });
   let step = game.flow.next(), steps = 0;
   while (!step.done) {

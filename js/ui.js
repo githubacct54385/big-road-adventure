@@ -195,7 +195,26 @@ function drawCar(parent,p,riders=[]){
 const carIcon=(p,riders,cls,box="-70 -72 140 108")=>{const s=document.createElementNS(NS,"svg");s.setAttribute("viewBox",box);s.setAttribute("class",cls||"");s.setAttribute("aria-hidden","true");drawCar(s,p,riders);return s};
 
 // ---------- setup ----------
-let count=2,gameLength="long";
+// A small picture of each map for the setup buttons.
+function mapThumb(id){
+ const s=sv("svg",{viewBox:"0 0 100 56",class:"thumb","aria-hidden":"true"});
+ if(id==="snow"){
+  sv("rect",{width:100,height:56,rx:8,fill:"#e9f4ff"},s);
+  sv("path",{d:"M-5 56L28 16L48 40L68 8L108 56Z",fill:"#9db9d6"},s);sv("path",{d:"M68 8L77 21L70 18L66 24L60 18Z",fill:"#fff"},s);sv("path",{d:"M28 16L35 26L29 24L24 27Z",fill:"#fff"},s);
+  sv("path",{d:"M-5 43C20 35 30 52 55 44S90 40 108 46",stroke:"#6b7f99",fill:"none","stroke-width":6,"stroke-linecap":"round"},s);
+  sv("path",{d:"M-5 43C20 35 30 52 55 44S90 40 108 46",stroke:"#fff",fill:"none","stroke-width":1.2,"stroke-dasharray":"4 5"},s);
+  sv("path",{d:"M14 36L20 24L26 36Z",fill:"#2e7d4f"},s);sv("path",{d:"M14 36L17 31H23L26 36Z",fill:"#fff"},s);
+ }else{
+  sv("rect",{width:100,height:56,rx:8,fill:"#a6da86"},s);
+  sv("ellipse",{cx:25,cy:14,rx:30,ry:9,fill:"#8fce6f"},s);sv("ellipse",{cx:80,cy:44,rx:26,ry:9,fill:"#b9e594"},s);
+  sv("path",{d:"M-5 30C10 20 30 44 50 30S85 14 108 26",stroke:"#5cc3ee",fill:"none","stroke-width":7},s);
+  sv("path",{d:"M-5 14C20 4 40 24 62 12S90 6 108 14",stroke:"#7f8c99",fill:"none","stroke-width":6,"stroke-linecap":"round"},s);
+  sv("circle",{cx:22,cy:44,r:7,fill:"#3f9e4d"},s);sv("circle",{cx:76,cy:30,r:6,fill:"#53b15a"},s);
+ }
+ return s}
+function pickMap(id){if(mapId===id)return;mapId=id;SFX.click();drawSetup()}
+let count=2,gameLength="long",mapId="classic";
+const MAPKEY={classic:"B",snow:"H"};
 const makers=[];
 function mix(i,used){
  const others=makers.slice(0,4).filter((q,k)=>q&&k!==i&&(!used||k<i));
@@ -207,6 +226,8 @@ for(let i=0;i<4;i++)makers[i]=mix(i,true);
 function drawSetup(){
  const bar=$("count");bar.textContent="";
  for(const n of[2,3,4]){const b=el("button",count===n?"on":"",n+" players ");b.append(el("kbd",null,String(n)));b.setAttribute("aria-pressed",count===n);b.onclick=()=>{count=n;SFX.click();drawSetup()};bar.append(b)}
+ const mp=$("maps");mp.textContent="";
+ for(const id of BRA.MAP_IDS){const b=el("button","mapbtn"+(mapId===id?" on":""));b.setAttribute("aria-pressed",mapId===id);b.append(mapThumb(id),el("span","mapname",BRA.MAPS[id].name+" "),el("kbd",null,MAPKEY[id]));b.onclick=()=>pickMap(id);mp.append(b)}
  const lb=$("length");lb.textContent="";
  for(const[id,label]of[["long","🐢 Long game"],["short","🐇 Short game"]]){const b=el("button",gameLength===id?"on":"",label);b.setAttribute("aria-pressed",gameLength===id);b.onclick=()=>{gameLength=id;SFX.click();drawSetup()};lb.append(b)}
  const pc=$("pace");pc.textContent="";
@@ -234,7 +255,7 @@ let guard=350,game=null,question=null,sel=0,busy=false,paused=false,dice="",whol
 $("start").onclick=()=>{
  wake();unique();
  const ps=makers.slice(0,count).map((p,i)=>({...p,token:p.face,name:(p.name||"").trim()||"Player "+(i+1)}));
- game=BRA.create({players:ps,bump:$("bump").checked,first:+$("first").value,length:gameLength});
+ game=BRA.create({players:ps,bump:$("bump").checked,first:+$("first").value,length:gameLength,map:mapId});
  $("setup").style.display="none";$("game").style.display="grid";
  dice="";wholeMap=false;cam=null;seen=null;shown=null;mapLabel();buildWorld();document.activeElement.blur();SFX.cheer();musicSync();advance();
 };
@@ -244,10 +265,12 @@ $("start").onclick=()=>{
 let W=2400,H=1700;
 const BASE=[[150,260],[520,170],[900,330],[1300,190],[1750,300],[2160,230],[2230,520],[1950,740],[1520,640],[1100,820],[700,680],[270,760],[170,1060],[420,1290],[850,1160],[1250,1330],[1700,1150],[2150,1260],[2170,1530],[1700,1570],[1150,1560]];
 const measureRoad=P=>{const out=[];for(let i=0;i<P.length-1;i++){const a=P[i-1]||P[i],b=P[i],c=P[i+1],d=P[i+2]||c;for(let t=0;t<1;t+=.02){const f=k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t);out.push([f(0),f(1)])}}out.push(P.at(-1));let L=0;return out.map((p,i)=>{if(i)L+=Math.hypot(p[0]-out[i-1][0],p[1]-out[i-1][1]);return[p[0],p[1],L]})};
-let dense,LEN,mapScale=0;
-function setScale(k){if(k===mapScale)return;mapScale=k;W=2400*k;H=1700*k;dense=measureRoad(BASE.map(p=>[p[0]*k,p[1]*k]));LEN=dense.at(-1)[2];spread.clear()}
+let dense,LEN,mapScale=0,curPts=null;
+// The road of the Snow Hills map: it climbs in rings around the mountain and ends at the top.
+const SNOW=[[230,1420],[700,1470],[1250,1400],[1750,1470],[2090,1400],[2200,1230],[2180,1050],[2230,800],[2170,520],[2200,300],[2050,230],[1600,300],[1100,220],[650,300],[300,230],[220,420],[260,700],[200,980],[280,1150],[650,1090],[1100,1130],[1600,1070],[1900,1020],[1960,800],[1900,560],[1750,470],[1300,540],[850,460],[620,520],[560,720],[720,850],[900,850],[1200,830],[1350,800]];
+function setScale(k,pts){if(k===mapScale&&pts===curPts)return;mapScale=k;curPts=pts;W=2400*k;H=1700*k;dense=measureRoad(pts.map(p=>[p[0]*k,p[1]*k]));LEN=dense.at(-1)[2];spread.clear()}
 function along(u){const d=Math.max(0,Math.min(1,u))*LEN;let i=1;while(i<dense.length-1&&dense[i][2]<d)i++;const a=dense[i-1],b=dense[i],t=(d-a[2])/((b[2]-a[2])||1),dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy)||1;return{x:a[0]+dx*t,y:a[1]+dy*t,nx:-dy/m,ny:dx/m}}
-const FORKED={0:["college","career"],3:["family","venture"],4:["highway","scenic"]};
+const FORKED=Object.fromEntries(Object.entries(BRA.FORKS).map(([leg,f])=>[leg,f.opts.map(o=>o[0])]));
 const LEG=()=>game.state.map.leg, END=()=>game.state.map.end;
 // n may be a fraction, which is how cars drive smoothly between spaces.
 // Where a fraction f of one leg of road falls. sec moves it onto one side of a split.
@@ -270,29 +293,36 @@ const FILL={P:"#6fe07f",A:"#ffe135",H:"#ffab73",F:"#8fd8ff",B:"#ffc0dc",I:"#d1b3
 const STOPS_UI={1:["🎓","JOB"],2:["💍","WED?"],3:["🎊","FAIR"],4:["🌀","MIX-UP"],5:["🥳","PARTY"]};
 let carLayer,cam=null,target=null;
 function buildWorld(){
- const k=LEG()>15?1.35:1;setScale(k);
+ const k=LEG()>15?1.35:1,snow=game.state.map.map==="snow",names=game.state.map.names;setScale(k,snow?SNOW:BASE);
  const b=$("board");b.textContent="";
  // the hills and river are drawn at the small size, then stretched to fit
  const land=()=>sv("g",{transform:`scale(${k})`},b);
- sv("rect",{x:-2000,y:-2000,width:W+4000,height:H+4000,fill:"#a6da86"},b);
- for(const[x,y,rx,ry,f]of[[350,470,330,110,"#8fce6f"],[1500,430,380,100,"#b9e594"],[850,1010,300,90,"#8fce6f"],[1900,950,330,150,"#b9e594"],[600,1500,420,120,"#8fce6f"],[2300,820,200,220,"#8fce6f"]])sv("ellipse",{cx:x*k,cy:y*k,rx:rx*k,ry:ry*k,fill:f},b);
+ sv("rect",{x:-2000,y:-2000,width:W+4000,height:H+4000,fill:snow?"#e9f4ff":"#a6da86"},b);
+ for(const[x,y,rx,ry,f]of(snow?[[350,470,330,110,"#d5e8f8"],[1500,430,380,100,"#ffffff"],[850,1010,300,90,"#d5e8f8"],[1900,950,330,150,"#ffffff"],[600,1500,420,120,"#d5e8f8"],[2300,820,200,220,"#d5e8f8"],[1200,780,520,260,"#f7fbff"]]:[[350,470,330,110,"#8fce6f"],[1500,430,380,100,"#b9e594"],[850,1010,300,90,"#8fce6f"],[1900,950,330,150,"#b9e594"],[600,1500,420,120,"#8fce6f"],[2300,820,200,220,"#8fce6f"]]))sv("ellipse",{cx:x*k,cy:y*k,rx:rx*k,ry:ry*k,fill:f},b);
  const river="M-900 880C-300 840 200 940 400 950S760 860 1000 980S1700 880 3300 1070";
- const water=land();sv("path",{d:river,stroke:"#f3e2ab","stroke-width":80,fill:"none"},water);sv("path",{d:river,stroke:"#5cc3ee","stroke-width":62,fill:"none"},water);
- const wave=sv("path",{d:river,stroke:"#c8efff","stroke-width":6,"stroke-dasharray":"30 70",fill:"none","stroke-linecap":"round"},water);
- if(!calm)sv("animate",{attributeName:"stroke-dashoffset",from:"100",to:"0",dur:"3s",repeatCount:"indefinite"},wave);
+ if(snow){const g=land();
+  for(const[x,y,rx,ry]of[[960,1260,150,70],[1500,640,170,75],[1000,100,260,48]]){sv("ellipse",{cx:x,cy:y+8,rx:rx+14,ry:ry+10,fill:"#c4dcf2"},g);sv("ellipse",{cx:x,cy:y,rx,ry,fill:"#8fd3f4"},g);sv("path",{d:`M${x-rx*.5} ${y-ry*.2}l${rx*.4} ${ry*.3}M${x+rx*.1} ${y+ry*.3}l${rx*.4} ${-ry*.3}`,stroke:"#fff","stroke-width":5,"stroke-linecap":"round",fill:"none"},g)}
+  const mount=(x,y,w,h)=>{sv("path",{d:`M${x-w} ${y}L${x} ${y-h}L${x+w} ${y}Z`,fill:"#9db9d6"},g);sv("path",{d:`M${x} ${y-h}L${x+w} ${y}L${x+w*.25} ${y}Z`,fill:"#7f9fc2"},g);sv("path",{d:`M${x} ${y-h}L${x+w*.3} ${y-h*.66}L${x+w*.12} ${y-h*.7}L${x} ${y-h*.6}L${x-w*.14} ${y-h*.7}L${x-w*.3} ${y-h*.66}Z`,fill:"#fff"},g)};
+  mount(1330,810,330,330);mount(980,760,170,160);mount(1700,780,150,130)}
+ const water=land();if(!snow){sv("path",{d:river,stroke:"#f3e2ab","stroke-width":80,fill:"none"},water);sv("path",{d:river,stroke:"#5cc3ee","stroke-width":62,fill:"none"},water)}
+ const wave=snow?null:sv("path",{d:river,stroke:"#c8efff","stroke-width":6,"stroke-dasharray":"30 70",fill:"none","stroke-linecap":"round"},water);
+ if(wave&&!calm)sv("animate",{attributeName:"stroke-dashoffset",from:"100",to:"0",dur:"3s",repeatCount:"indefinite"},wave);
  const segs=[];
  const L=LEG();
  for(let leg=0;leg<6;leg++)for(const sec of FORKED[leg]||[null]){const br=sec?asBranch(sec):null,pts=[];for(let k=0;k<=40;k++)pts.push(point((leg+k/40)*L,br).map(v=>v.toFixed(1)).join(" "));segs.push("M"+pts.join(" L"))}
- for(const[c,w,dash]of[["#fff6d8",106],["#c79c5f",94],["#7f8c99",80],["#fff",6,"18 24"]])for(const d of segs){const a={d,stroke:c,"stroke-width":w,fill:"none","stroke-linecap":"round","stroke-linejoin":"round"};if(dash)a["stroke-dasharray"]=dash;sv("path",a,b)}
+ for(const[c,w,dash]of(snow?[["#b7d2ee",106],["#ffffff",94],["#6b7f99",80],["#fff",6,"18 24"]]:[["#fff6d8",106],["#c79c5f",94],["#7f8c99",80],["#fff",6,"18 24"]]))for(const d of segs){const a={d,stroke:c,"stroke-width":w,fill:"none","stroke-linecap":"round","stroke-linejoin":"round"};if(dash)a["stroke-dasharray"]=dash;sv("path",a,b)}
  const road=[];for(let leg=0;leg<6;leg++)for(const sec of FORKED[leg]||[null])for(let k=0;k<=12;k++)road.push(point((leg+k/12)*L,sec&&asBranch(sec)));
- const clear=(x,y)=>road.every(r=>Math.hypot(r[0]-x,r[1]-y)>118)&&!(x<1100*k&&Math.abs(y-940*k)<90*k);
+ const clear=(x,y)=>road.every(r=>Math.hypot(r[0]-x,r[1]-y)>118)&&(snow?!(Math.abs(x-1330*k)<420*k&&y>380*k&&y<900*k)&&![[960,1260],[1500,640],[1000,100]].some(([a,c])=>Math.abs(a*k-x)<210*k&&Math.abs(c*k-y)<120*k):!(x<1100*k&&Math.abs(y-940*k)<90*k));
  let s=5;const rnd=()=>(s=(s*48271)%2147483647)/2147483647;
  const tree=(x,y,k)=>{sv("ellipse",{cx:x,cy:y+22,rx:26,ry:8,fill:"#0002"},b);sv("rect",{x:x-5,y:y-4,width:10,height:26,rx:3,fill:"#8d5a36"},b);const g=["#3f9e4d","#53b15a","#2f8a55"][k%3];for(const[dx,dy,r]of[[-15,-14,19],[15,-14,19],[0,-30,23]])sv("circle",{cx:x+dx,cy:y+dy,r,fill:g},b);if(k%4===0)for(const[dx,dy]of[[-12,-22],[10,-12],[4,-36]])sv("circle",{cx:x+dx,cy:y+dy,r:4,fill:"#ff5a52"},b)};
  const pine=(x,y)=>{sv("rect",{x:x-4,y:y+8,width:8,height:16,fill:"#8d5a36"},b);for(const dy of[-34,-18,-2])sv("path",{d:`M${x} ${y+dy-14}L${x+24} ${y+dy+16}H${x-24}Z`,fill:"#2e7d4f"},b)};
  const cottage=(x,y,k)=>{const c=["#ffd9a0","#ffc2c2","#c9d8ff","#fff1b5"][k%4];sv("rect",{x:x-24,y:y-10,width:48,height:34,rx:4,fill:c},b);sv("path",{d:`M${x-32} ${y-8}L${x} ${y-36}L${x+32} ${y-8}Z`,fill:["#c8553d","#7b5ea7","#3f7cac"][k%3]},b);sv("rect",{x:x-7,y:y+4,width:14,height:20,rx:7,fill:"#7a4a2b"},b)};
  const flowers=(x,y)=>{for(let k=0;k<5;k++){const dx=rnd()*50-25,dy=rnd()*30-15;sv("circle",{cx:x+dx,cy:y+dy,r:6,fill:["#ff7bac","#fff","#ffd23f","#b388ff"][k%4]},b);sv("circle",{cx:x+dx,cy:y+dy,r:2,fill:"#f59f00"},b)}};
+ const snowPine=(x,y,k)=>{sv("ellipse",{cx:x,cy:y+24,rx:26,ry:8,fill:"#0002"},b);sv("rect",{x:x-4,y:y+8,width:8,height:16,fill:"#7a4a2b"},b);for(const dy of[-34,-18,-2]){sv("path",{d:`M${x} ${y+dy-14}L${x+24} ${y+dy+16}H${x-24}Z`,fill:k%3?"#2e7d6f":"#3c8f7a"},b);sv("path",{d:`M${x} ${y+dy-14}L${x+13} ${y+dy+2}L${x+5} ${y+dy-1}L${x} ${y+dy+4}L${x-6} ${y+dy-1}L${x-13} ${y+dy+2}Z`,fill:"#fff"},b)}};
+ const cabin=(x,y,k)=>{const c=["#c98b55","#b9794a","#d9a066"][k%3];sv("rect",{x:x-24,y:y-10,width:48,height:34,rx:4,fill:c},b);sv("path",{d:`M${x-32} ${y-8}L${x} ${y-36}L${x+32} ${y-8}Z`,fill:"#fff",stroke:"#9db9d6","stroke-width":3},b);sv("rect",{x:x-7,y:y+4,width:14,height:20,rx:7,fill:"#7a4a2b"},b);sv("rect",{x:x+12,y:y-2,width:9,height:9,fill:"#ffe08a"},b)};
+ const drift=(x,y)=>{for(let k=0;k<3;k++){const dx=rnd()*50-25,dy=rnd()*24-12;sv("ellipse",{cx:x+dx,cy:y+dy,rx:20+rnd()*10,ry:8,fill:"#fff",stroke:"#d5e8f8","stroke-width":2},b)}};
  const placed=[];for(let k=0;k<2500*mapScale*mapScale&&placed.length<190*mapScale*mapScale;k++){const x=rnd()*(W+300)-150,y=rnd()*(H+200)-80;if(clear(x,y)&&placed.every(p=>Math.hypot(p[0]-x,p[1]-y)>78))placed.push([x,y])}
- placed.sort((a,z)=>a[1]-z[1]).forEach(([x,y],k)=>{const r=rnd();if(r<.42)tree(x,y,k);else if(r<.62)pine(x,y);else if(r<.74)cottage(x,y,k);else if(r<.93)flowers(x,y);else sv("text",{x,y,"font-size":40,"text-anchor":"middle"},b,["🐑","🐄","🦆","🐿️"][k%4])});
+ placed.sort((a,z)=>a[1]-z[1]).forEach(([x,y],k)=>{const r=rnd();if(snow){if(r<.55)snowPine(x,y,k);else if(r<.7)cabin(x,y,k);else if(r<.9)drift(x,y);else sv("text",{x,y,"font-size":40,"text-anchor":"middle"},b,["⛄","🐧","🦌","🐇"][k%4]);return}if(r<.42)tree(x,y,k);else if(r<.62)pine(x,y);else if(r<.74)cottage(x,y,k);else if(r<.93)flowers(x,y);else sv("text",{x,y,"font-size":40,"text-anchor":"middle"},b,["🐑","🐄","🦆","🐿️"][k%4])});
  const small=L>10?31:34;
  const space=(n,sec)=>{const t=game.state.map.patterns[sec][(n%L)-1];if(t==="_")return;const[x,y]=point(n,asBranch(sec));sv("circle",{cx:x,cy:y+5,r:small,fill:"#0003"},b);sv("circle",{cx:x,cy:y,r:small,fill:FILL[t],stroke:"#fff","stroke-width":5},b);sv("text",{x,y:y+11,"font-size":small-2,"text-anchor":"middle"},b,ICON[t])};
  const PLAIN={1:"town",2:"hills",5:"sunset"};
@@ -301,12 +331,12 @@ function buildWorld(){
  // a red eight-sided stop sign, with what happens there written underneath
  const stopSign=(n,e,t)=>{const[x,y]=point(n),oct=(r,dy)=>Array.from({length:8},(_,k)=>{const a=(k*45+22.5)*Math.PI/180;return`${x+r*Math.cos(a)},${y+dy+r*Math.sin(a)}`}).join(" ");
   sv("polygon",{points:oct(62,7),fill:"#0003"},b);sv("polygon",{points:oct(62,0),fill:"#fff"},b);sv("polygon",{points:oct(55,0),fill:"#d7362b"},b);
-  sv("text",{x,y:y-22,"font-size":23,"font-weight":700,"text-anchor":"middle",fill:"#fff"},b,"STOP");sv("text",{x,y:y+23,"font-size":40,"text-anchor":"middle"},b,e);sv("text",{x,y:y+43,"font-size":15,"font-weight":700,"text-anchor":"middle",fill:"#fff"},b,t)};
+  sv("text",{x,y:y-22,"font-size":23,"font-weight":700,"text-anchor":"middle",fill:"#fff"},b,"STOP");if(snow){sv("path",{d:`M${x-50} ${y-34}Q${x-42} ${y-66} ${x-12} ${y-60}Q${x+6} ${y-72} ${x+26} ${y-58}Q${x+50} ${y-56} ${x+52} ${y-32}Q${x+30} ${y-44} ${x+12} ${y-38}Q${x-6} ${y-48} ${x-22} ${y-38}Q${x-38} ${y-46} ${x-50} ${y-34}Z`,fill:"#fff",stroke:"#cfe3f7","stroke-width":2},b);for(const dx of[-30,0,30])sv("circle",{cx:x+dx,cy:y+55,r:7,fill:"#fff"},b)}sv("text",{x,y:y+23,"font-size":40,"text-anchor":"middle"},b,e);sv("text",{x,y:y+43,"font-size":15,"font-weight":700,"text-anchor":"middle",fill:"#fff"},b,t)};
  big(0,"🚩","START","#23965a");for(const k in STOPS_UI)stopSign(k*L,...STOPS_UI[k]);big(END(),"🎆","END","#7b3fb5");
- const sign=(leg,sec,side)=>{const n=(leg+.5)*L,q=along(n/END()),pair=FORKED[leg];let[x,y]=point(n,pair&&asBranch(sec));const dir=pair?(sec===pair[0]?-1:1):side;x+=q.nx*dir*100;y+=q.ny*dir*100;const w=BRA.NAMES[sec].length*14+36;x=Math.max(w/2,Math.min(W-w/2,x));sv("rect",{x:x-5,y:y+8,width:10,height:30,fill:"#6d4224"},b);sv("rect",{x:x-w/2,y:y-24,width:w,height:40,rx:12,fill:"#9a602f",stroke:"#ffe9c2","stroke-width":4},b);sv("text",{x,y:y+4,"font-size":24,"font-weight":700,"text-anchor":"middle",fill:"#fff"},b,BRA.NAMES[sec])};
+ const sign=(leg,sec,side)=>{const n=(leg+.5)*L,q=along(n/END()),pair=FORKED[leg];let[x,y]=point(n,pair&&asBranch(sec));const dir=pair?(sec===pair[0]?-1:1):side;x+=q.nx*dir*100;y+=q.ny*dir*100;const w=names[sec].length*14+36;x=Math.max(w/2,Math.min(W-w/2,x));sv("rect",{x:x-5,y:y+8,width:10,height:30,fill:"#6d4224"},b);sv("rect",{x:x-w/2,y:y-24,width:w,height:40,rx:12,fill:"#9a602f",stroke:"#ffe9c2","stroke-width":4},b);sv("text",{x,y:y+4,"font-size":24,"font-weight":700,"text-anchor":"middle",fill:"#fff"},b,names[sec]);if(snow)sv("path",{d:`M${x-w/2-2} ${y-20}Q${x-w/2-2} ${y-32} ${x-w/2+14} ${y-30}Q${x} ${y-40} ${x+w/2-14} ${y-30}Q${x+w/2+2} ${y-32} ${x+w/2+2} ${y-20}Q${x} ${y-24} ${x-w/2-2} ${y-20}Z`,fill:"#fff"},b)};
  sign(0,"college");sign(0,"career");sign(1,"town",1);sign(2,"hills",-1);sign(3,"family");sign(3,"venture");sign(4,"highway");sign(4,"scenic");sign(5,"sunset",1);
  carLayer=sv("g",{},b);
- for(let i=0;i<4;i++){const cloud=sv("g",{opacity:.5},b),y=(180+i*430)*mapScale;for(const[dx,dy,r]of[[0,0,38],[42,-16,46],[88,0,36],[44,12,40]])sv("circle",{cx:dx,cy:y+dy,r,fill:"#fff"},cloud);if(!calm)sv("animateTransform",{attributeName:"transform",type:"translate",from:"-400 0",to:`${W+300} 0`,dur:`${90+i*25}s`,begin:`-${i*37}s`,repeatCount:"indefinite"},cloud)}
+ for(let i=0;i<4;i++){const cloud=sv("g",{opacity:.5},b),y=(180+i*430)*mapScale;for(const[dx,dy,r]of[[0,0,38],[42,-16,46],[88,0,36],[44,12,40]])sv("circle",{cx:dx,cy:y+dy,r,fill:snow?"#dbe9f7":"#fff"},cloud);if(!calm)sv("animateTransform",{attributeName:"transform",type:"translate",from:"-400 0",to:`${W+300} 0`,dur:`${90+i*25}s`,begin:`-${i*37}s`,repeatCount:"indefinite"},cloud)}
 }
 // shown[i] is where car i is drawn right now: a space number (possibly part-way between two).
 let shown=null;
@@ -713,6 +743,7 @@ document.addEventListener("keydown",e=>{
   if(["2","3","4"].includes(key)){count=+key;SFX.click();drawSetup()}
   else if(low==="s"&&!e.repeat)toggleMute();
   else if(low==="n"&&!e.repeat)toggleMusic();
+  else if((low==="b"||low==="h")&&!e.repeat)pickMap(low==="b"?"classic":"snow");
   else if(low==="x"&&!e.repeat)mixAll();
   else if(key==="Enter"&&!(e.target.matches&&e.target.matches("button,input"))){e.preventDefault();if(!e.repeat)$("start").click()}
   return}
