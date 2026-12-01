@@ -1,6 +1,6 @@
 {
   "name": "big-road-adventure",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A family board game for 2 to 4 players that runs in a web browser.",
   "license": "MIT",
